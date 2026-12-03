@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box}[hidden]{display:none!important}</style></head><body>
+<title>HFC Growth Case, One Page</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&display=swap">
+<style>
+/* Layout: every slide stacked in one scrolling page. Each band has its own dot canvas, placed from measured boxes in the slide. */
+:root{
+  --petrol:#0A2B30; --mist:#E6EDEB; --agar:#FFC233; --stain:#B8134C; --cobalt:#1F3FC4;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --text:"STIX Two Text","Times New Roman",Georgia,serif;
+  --bg:var(--petrol); --fg:#E8F1EF; --dim:#A3BDBD; --line:#2F565B; --ds:#5B8CFF; --bio:#E8467C; --hot:#FFC233; --mute:#477277; --panel:#12383E;
+  color-scheme:dark;
+}
+[data-theme-is="dark"]{--bg:#0A2B30;--fg:#E8F1EF;--dim:#A3BDBD;--line:#2F565B;--ds:#5B8CFF;--bio:#E8467C;--hot:#FFC233;--mute:#477277;--panel:#12383E}
+[data-theme-is="light"]{--bg:#E6EDEB;--fg:#0A2B30;--dim:#47646A;--line:#B4C6C5;--ds:#2450E0;--bio:#D6245F;--hot:#0A2B30;--mute:#A5BBBA;--panel:#D8E3E0}
+[data-theme-is="gold"]{--bg:#FFC233;--fg:#0A2B30;--dim:#4A3A08;--line:#CE9410;--ds:#1F3FC4;--bio:#B8134C;--hot:#0A2B30;--mute:#D5960C;--panel:#F3B21D}
+[data-theme-is="pink"]{--bg:#B8134C;--fg:#FFF3F6;--dim:#FFD3E0;--line:#DE6A92;--ds:#FFF3F6;--bio:#FFF3F6;--hot:#FFC233;--mute:#E47A9F;--panel:#9E0C3E}
+[data-theme-is="blue"]{--bg:#1F3FC4;--fg:#F1F4FF;--dim:#CBD6FF;--line:#5F7BEC;--ds:#F1F4FF;--bio:#F1F4FF;--hot:#FFC233;--mute:#6F89F0;--panel:#1833A6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#deck{position:fixed;inset:0;overflow:hidden;touch-action:pan-y}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+
+.slide{position:absolute;inset:0;padding:78px 104px 92px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:36px;visibility:hidden;color:var(--fg);pointer-events:none}
+.slide.on{visibility:visible}
+.slide.on :is(a,button,[data-tip]){pointer-events:auto}
+.slide>*{min-width:0}
+h1,h2{margin:0;font-family:var(--display);font-weight:800;line-height:.98;letter-spacing:-.025em}
+h1{font-size:118px}
+h2{font-size:90px}
+.l{display:block;white-space:nowrap;width:max-content;font-stretch:100%;font-variation-settings:"wdth" 100;
+  opacity:0;transform:translateY(34px);transition:opacity .22s,transform .22s}
+.on .l{opacity:1;transform:none;animation:stretch 1s cubic-bezier(.16,1,.3,1) both;transition:opacity .5s .42s,transform .9s .42s cubic-bezier(.16,1,.3,1);animation-delay:.42s}
+.on .l+.l{animation-delay:.54s;transition-delay:.54s}
+@keyframes stretch{from{font-variation-settings:"wdth" 62}to{font-variation-settings:"wdth" 100}}
+.measure .l{animation:none!important;transition:none!important}
+p{margin:0}
+.body{font-size:34px;line-height:1.36;max-width:34em;text-wrap:pretty}
+.cap{font-size:25px;line-height:1.4;color:var(--dim);max-width:62em;text-wrap:pretty;padding-right:190px}
+.cap b{font-family:var(--display);font-weight:700;color:var(--fg);font-size:24px}
+.lab{font-family:var(--display);font-weight:600;font-size:27px;line-height:1.2;font-stretch:92%}
+.sub{font-family:var(--display);font-weight:500;font-size:24px;line-height:1.3;color:var(--dim)}
+.num{font-family:var(--display);font-weight:800;font-size:60px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big{font-size:104px}
+.mid{font-size:44px}
+.key{display:flex;gap:34px;flex-wrap:wrap;align-items:center}
+.key span{display:inline-flex;gap:12px;align-items:center;font-family:var(--display);font-weight:600;font-size:25px}
+.key i{width:20px;height:20px;border-radius:50%;background:var(--c);flex:none}
+.key i.ring{background:none;border:3px solid var(--c)}
+.ds{--c:var(--ds)} .bio{--c:var(--bio)} .hot{--c:var(--hot)} .mute{--c:var(--mute)} .fg{--c:var(--fg)}
+.row{display:flex;gap:48px;align-items:center;min-width:0}
+.col{display:flex;flex-direction:column;gap:22px;min-width:0}
+[data-dots],[data-text],[data-flow]{min-width:0;min-height:0;position:relative}
+
+[data-a]{opacity:0;transform:translateY(22px);transition:opacity .2s,transform .2s}
+.on [data-a]{opacity:1;transform:none;transition:opacity .6s calc(.75s + var(--d,0)*.09s),transform .8s calc(.75s + var(--d,0)*.09s) cubic-bezier(.16,1,.3,1)}
+.on [data-s]:not(.in){opacity:0;transform:translateY(18px)}
+.slide.on>:not(h1,h2,aside,.zone){animation:fd .6s .45s both}
+@keyframes fd{from{opacity:0}}
+[data-s]{transition:opacity .5s,transform .7s cubic-bezier(.16,1,.3,1)}
+[data-only]{transition:opacity .4s}
+.on [data-only]:not(.in){opacity:0;pointer-events:none}
+.stack{display:grid}.stack>*{grid-area:1/1}
+.rim{position:absolute;border-radius:50%;border:2px solid var(--line);pointer-events:none;box-shadow:inset 0 0 0 7px color-mix(in srgb,var(--line) 26%,transparent)}
+
+/* bars: exact size in DOM, filled by dots */
+.bars{display:flex;align-items:flex-end;gap:14px;height:100%;min-height:0;position:relative;border-bottom:3px solid var(--fg)}
+.bar{flex:1;background:color-mix(in srgb,var(--c) 24%,transparent);position:relative;min-width:0;border-radius:4px 4px 0 0}
+.bar .num{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);white-space:nowrap}
+.goal{position:absolute;left:0;right:0;border-top:3px dashed var(--hot);pointer-events:none}
+.goal span{position:absolute;right:0;bottom:8px;font-family:var(--display);font-weight:700;font-size:24px;color:var(--fg);background:var(--bg);padding:2px 10px}
+[data-a].grow{transform:none}
+
+table{border-collapse:collapse;font-family:var(--display);font-size:28px;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:15px 18px 15px 0;border-bottom:2px solid var(--line);vertical-align:top;line-height:1.3}
+th{font-weight:700;color:var(--dim);font-size:24px}
+td.r,th.r{text-align:right;padding-right:30px}
+td b{font-weight:800}
+
+/* slide layouts */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:80px;min-height:0}
+.two.w{grid-template-columns:1.25fr .75fr}
+.fill{height:100%;min-height:0}
+
+#cover{grid-template-rows:1fr auto}
+#cover .zone{position:absolute;left:850px;right:70px;top:60px;bottom:210px}
+#cover .ttl{align-self:end;display:grid;gap:22px}
+#cover .by{font-family:var(--display);font-weight:600;font-size:38px}
+.zone{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#ask .cal{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:auto 1fr auto;column-gap:14px;row-gap:16px;height:100%}
+#ask .prep{grid-column:1/4;grid-row:2;border:3px solid var(--fg);border-radius:8px;padding:28px;align-self:end;height:56%;display:grid;align-content:end}
+#ask .wk{font-family:var(--display);font-weight:700;font-size:25px;border-top:3px solid var(--fg);padding-top:10px}
+#ask .wk small{display:block;font-weight:500;font-size:22px;color:var(--dim)}
+#weeks .plot{display:grid;grid-template-columns:repeat(12,1fr);column-gap:26px;height:100%;position:relative;border-bottom:3px solid var(--fg)}
+#weeks .w{display:grid;grid-template-columns:1fr 1fr;gap:4px;height:100%}
+#weeks .ax{display:grid;grid-template-columns:repeat(12,1fr);column-gap:26px;margin-top:12px;text-align:center}
+#weeks .mo{display:grid;grid-template-columns:repeat(3,1fr);column-gap:26px;margin-top:8px;text-align:center}
+#weeks .mo span{border-top:2px solid var(--line);padding-top:8px}
+.flowlab{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.flowlab>div{border-left:2px solid var(--line);padding:2px 10px 0 16px;display:grid;gap:4px;align-content:start}
+.flowwrap{display:grid;grid-template-rows:auto minmax(0,1fr);gap:24px;height:100%;min-height:0}
+.gate{display:grid;grid-template-columns:300px 1fr 14px 1fr;gap:36px;align-items:center;min-height:0}
+.gate>[data-dots]{height:100%}
+.gate .door{height:84%;width:14px;background:var(--fg);border-radius:4px}
+.gate .door.open{background:linear-gradient(var(--fg) 0 24%,transparent 24% 76%,var(--fg) 76%)}
+.gates{display:grid;grid-template-rows:auto 1fr 1fr;gap:10px;height:100%}
+.ret{display:grid;grid-template-columns:230px repeat(4,1fr);grid-template-rows:auto 1.3fr 1fr;gap:20px 34px;height:100%}
+.ret .c{display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;min-height:0}
+.ret .est{border:2px dashed var(--line);border-radius:8px;padding:10px 14px;margin:-12px -16px}
+.dishes{display:grid;grid-template-columns:1.75fr 1.5fr 1.5fr 1fr .9fr;grid-template-rows:minmax(0,1fr) auto;gap:16px 26px;height:100%}
+.dishes .t{display:grid;gap:5px;align-content:start;min-height:172px}
+.pill{justify-self:start;font-family:var(--display);font-weight:700;font-size:24px;border:2.5px solid var(--fg);border-radius:99px;padding:4px 18px}
+.pill.go{background:var(--hot);color:var(--bg);border-color:var(--hot)}
+.refs{display:grid;grid-template-columns:1.3fr 1fr .8fr .7fr .6fr 1.3fr;grid-template-rows:minmax(0,1fr) auto;gap:12px 22px;height:100%}
+.refs .t{display:grid;gap:3px;text-align:center;align-content:start}
+.scen{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr;gap:64px;height:100%}
+.scen>div{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:18px;min-height:0}
+.scen .t{min-height:118px;display:grid;gap:4px;align-content:start}
+.lev{display:grid;grid-template-rows:auto minmax(0,1fr);gap:26px;min-height:0;height:100%}
+.lev .g{display:grid;grid-template-columns:repeat(3,auto);grid-template-columns:1.9fr 1.25fr 1fr;gap:22px;min-height:0}
+.lev .g>div{display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px;min-height:0}
+.wf{display:grid;grid-template-columns:repeat(6,1fr);gap:22px;height:100%;grid-template-rows:minmax(0,1fr) auto}
+.wf .cell{position:relative;border-bottom:3px solid var(--fg);margin:0 -11px;padding:0 11px}
+.wf .bar{position:absolute;left:11px;right:11px;border-radius:4px}
+.wf .t{min-height:190px;display:grid;gap:6px;align-content:start}
+.meters{display:grid;gap:30px;align-content:center;height:100%}
+.meter{display:grid;grid-template-columns:400px 1fr;gap:30px;align-items:center}
+.track{position:relative;display:grid;gap:10px}
+.track .b{height:52px;display:flex;align-items:center;gap:16px}
+.track .b i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:0 4px 4px 0;flex:none;transform-origin:0 50%}
+.on .track .b i{animation:gx .9s cubic-bezier(.16,1,.3,1) .9s both}
+@keyframes gx{from{transform:scaleX(0)}}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:54px;height:100%;min-height:0}
+.cols3>div{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:20px;min-height:0}
+.eqt>div>.col{min-height:270px;justify-content:flex-start}
+.steps{display:grid;gap:0}
+.steps>div{display:grid;grid-template-columns:230px 260px 1fr;gap:26px;padding:18px 0;border-top:2px solid var(--line);align-items:baseline}
+.steps .body{font-size:31px;max-width:none}
+.met{display:grid;grid-template-columns:1fr 1fr;gap:80px;height:100%;min-height:0}
+.met .stack{height:100%;min-height:0}
+.met dl{margin:0;display:grid;gap:22px;align-content:center}
+.met dt{font-family:var(--display);font-weight:700;font-size:24px;color:var(--dim)}
+.met dd{margin:4px 0 0;font-size:33px;line-height:1.33;text-wrap:pretty}
+.met h3{margin:0;text-wrap:balance;font-family:var(--display);font-weight:800;font-size:50px;line-height:1.04;letter-spacing:-.015em}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 46px}
+.facts>div{border-top:2px solid var(--line);padding-top:16px;display:grid;gap:6px;align-content:start}
+#close{grid-template-rows:1fr auto}
+#close .zone{position:absolute;left:930px;right:70px;top:60px;bottom:120px}
+#close ol{margin:0;padding:0;list-style:none;display:grid;gap:26px;max-width:740px}
+#close li{font-size:38px;line-height:1.3;border-top:3px solid var(--fg);padding-top:16px}
+#close li b{font-family:var(--display);font-size:29px;display:block}
+
+/* chrome */
+#bar{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;align-items:center;font-family:var(--display);color:var(--fg);z-index:5}
+#bar button{all:unset;box-sizing:border-box;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:8px;color:var(--fg)}
+#bar button:hover{background:var(--panel)}
+button:focus-visible{outline:3px solid var(--hot)!important;outline-offset:1px}
+#bar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pos{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;padding:0 8px;white-space:nowrap}
+#prog{position:fixed;left:0;bottom:0;height:4px;background:var(--hot);width:0;transition:width .6s;z-index:5}
+.sheet{position:fixed;z-index:8;background:var(--panel);color:var(--fg);font-family:var(--text)}
+#notes{left:0;right:0;bottom:0;padding:18px max(230px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(28px,env(safe-area-inset-left,0px));font-size:19px;line-height:1.5;max-height:38vh;overflow:auto;z-index:4}
+#notes p{max-width:68em}
+#index{inset:0;overflow:auto;padding-block:40px 70px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+#index .in{max-width:1180px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:34px 40px}
+#index h3{font-family:var(--display);font-size:24px;margin:0 0 10px}
+#index button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px 1fr;width:100%;padding:9px 6px;border-top:1px solid var(--line);font-size:18px;line-height:1.3}
+#index button:hover{background:var(--bg)}
+#index button span{font-family:var(--display);font-weight:600;font-size:15px;color:var(--dim);padding-top:2px}
+#index .hint{grid-column:1/-1;font-size:17px;color:var(--dim);margin:0}
+#tip{position:fixed;z-index:7;pointer-events:none;background:var(--fg);color:var(--bg);font-family:var(--display);font-weight:600;font-size:15px;line-height:1.35;padding:8px 12px;border-radius:6px;max-width:280px;white-space:pre-line}
+
+/* portrait stage (900px wide) */
+.tall .slide{padding:64px 44px 120px;gap:30px}
+.tall h1{font-size:92px}.tall h2{font-size:76px}
+.tall .cap{padding-right:0;font-size:27px}.tall .cap b{font-size:26px}
+.tall .two,.tall .two.w,.tall .met{grid-template-columns:1fr;gap:34px}
+.tall .two{grid-template-rows:minmax(0,1fr) auto}
+.tall .two.eq{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.tall #cover .zone,.tall #close .zone{left:30px;right:30px;top:60px;bottom:52%}
+.tall #close .zone{top:240px;bottom:52%}.tall .cols3.eqt .num{font-size:31px;letter-spacing:-.03em}.tall .eqt>div>.col{min-height:480px}.tall .eqt .body{font-size:29px}
+.tall #ask .cal{grid-template-columns:repeat(4,1fr);grid-template-rows:none;grid-auto-flow:row;row-gap:10px}
+.tall #ask .prep{grid-column:1/-1;grid-row:auto;height:auto}
+.tall #ask .wk.p{display:none}
+.tall #ask .cal{grid-template-columns:repeat(9,1fr);grid-template-rows:auto 1fr auto}
+.tall #ask .prep{grid-row:1}.tall #ask .wdots{grid-row:2!important;grid-column:calc(var(--i) - 3)!important}
+.tall #ask .wk{grid-row:3!important;grid-column:calc(var(--i) - 3)!important;font-size:22px}.tall #ask .wk small{display:none}
+.tall #weeks .plot,.tall #weeks .ax{column-gap:8px}.tall #weeks .ax .lab{font-size:22px}
+.tall .flowlab>div{padding-left:10px;padding-right:2px}.tall .flowlab .num{font-size:33px}.tall .flowlab .lab,.tall .flowlab .sub{font-size:21px;overflow-wrap:anywhere}
+.tall .gate{grid-template-columns:1fr 12px 1fr;gap:18px;grid-template-rows:auto minmax(0,1fr)}.tall .gate>:first-child{grid-column:1/-1}
+.tall .gates .hd{display:none}.tall .gates{grid-template-rows:1fr 1fr;gap:40px}.tall .gate .door{height:100%}
+.tall .ret{grid-template-columns:repeat(4,1fr);gap:14px 18px;grid-template-rows:auto auto 1.3fr auto 1fr}.tall .ret .fld{grid-column:1/-1}.tall .ret .x0{display:none}.tall .ret .est{margin:0;padding:6px}.tall .ret .num{font-size:32px}.tall .ret .sub{font-size:21px}.tall .ret .lab{font-size:23px}
+.tall .dishes{grid-template-columns:1fr 1fr 1fr;grid-template-rows:minmax(0,1.4fr) auto minmax(0,.7fr) auto}
+.tall .dishes .o4{grid-row:3}.tall .dishes .o4t{grid-row:4}.tall .dishes .t{min-height:0}.tall .dishes .num{font-size:44px}
+.tall .refs{grid-template-columns:repeat(3,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1fr) auto}.tall .refs .r2{grid-row:3}.tall .refs .r2t{grid-row:4}
+.tall .scen{gap:16px}.tall .scen .num{font-size:29px}.tall .scen .lab{font-size:23px}.tall .scen .sub{font-size:21px}.tall .bars{gap:6px}
+.tall .lev .g{gap:12px}.tall .lev .num{font-size:40px}
+.tall .wf{gap:8px}.tall .wf .num{font-size:30px}.tall .wf .lab{font-size:22px}.tall .wf .sub{font-size:20px}.tall .wf .cell{margin:0 -4px;padding:0 4px}.tall .wf .bar{left:4px;right:4px}
+.tall .meter{grid-template-columns:1fr;gap:10px}
+.tall .cols3{gap:20px}.tall .cols3 .num{font-size:48px}
+.tall .steps>div{grid-template-columns:1fr 1fr;gap:6px 16px}.tall .steps .body{grid-column:1/-1}
+.tall .met .dz{order:-1}.tall .met{grid-template-rows:minmax(0,.55fr) auto}
+.tall .facts{grid-template-columns:1fr 1fr}
+.tall table{font-size:24px}.tall th,.tall td{padding:12px 10px 12px 0}.tall td.r,.tall th.r{padding-right:8px}.tall th{font-size:22px}
+@media (max-width:600px){#bar button{width:34px}#notes{padding-right:20px;padding-bottom:66px;font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,.slide.on>:not(h1,h2,aside,.zone),.on .l,.on [data-a],.on .track .b i{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
+
+/* scrolling page */
+.sec{position:relative;overflow:hidden;background:var(--bg);color:var(--fg)}
+.sec canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+.sec .slide{inset:auto;left:0;top:0;transform-origin:0 0;visibility:visible;pointer-events:auto}
+.slide,.slide *{animation:none!important;transition:none!important}
+.slide.cont{grid-template-rows:minmax(0,1fr) auto}
+#bar{background:var(--panel);border-radius:10px;padding:2px 4px 2px 8px}
+#prog{transition:none}
+.tall #today .two{grid-template-rows:minmax(0,1.5fr) minmax(0,1fr)}
+#summary{grid-template-rows:auto minmax(0,1fr)}
+#summary .two{grid-template-columns:.98fr 1.02fr;align-items:start}
+#summary table{font-size:26px}
+#summary th{white-space:nowrap}
+#summary ul{margin:0;padding:0;list-style:none;display:grid}
+#summary li{font-size:30px;line-height:1.34;padding:18px 0;border-top:2px solid var(--line);text-wrap:pretty}
+#summary li:first-child{font-weight:700}
+#summary .col{gap:44px}
+#summary td,#summary th{padding-top:12px;padding-bottom:12px}
+#summary tr.win td{font-weight:800}
+#summary .when{width:230px;font-weight:700;white-space:nowrap}
+.tall #summary{padding-bottom:70px}
+.tall #summary .two{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start}
+.tall #summary table{font-size:24px}
+.tall #summary li{font-size:29px;padding:15px 0}
+.slide.qd{grid-template-rows:auto minmax(0,1fr)}
+.qd .two{grid-template-columns:1.3fr .7fr}
+.qd .col{justify-content:center;gap:34px}
+.qd .ask{font-size:40px;line-height:1.32;max-width:30em;text-wrap:pretty}
+.qd .ans{border-top:3px solid var(--fg);padding-top:22px;display:grid;gap:10px}
+.qd .ans .lab{color:var(--dim)}
+.qd ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.qd li{font-size:30px;line-height:1.3}
+.qd li b{font-family:var(--display);font-size:27px}
+.tall .qd .two{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+.tall .qd .dz{order:-1}
+.qtag{position:absolute;left:104px;top:30px;display:flex;gap:12px;align-items:center;font-family:var(--display);font-weight:600;font-size:22px;line-height:1;color:var(--dim)}
+.qtag b{font-weight:800;color:var(--bg);background:var(--fg);border-radius:6px;padding:5px 10px}
+.tall .qtag{left:44px;top:20px}
+#index button.x{display:inline-block;width:auto;border:0;padding:8px 14px;background:var(--bg);border-radius:8px;font-family:var(--display);font-weight:600;justify-self:start;grid-column:1/-1}
+</style>
+
+<main id="page">
+<section class="slide on" id="cover" data-theme-is="dark" data-tr="burst" data-act="The ask" data-t="HFC Growth Case Study">
+  <div class="zone"><div data-text="2" data-tn="2265" data-cols="ds"></div><div data-text="0" data-tn="2296" data-cols="bio"></div></div>
+  <div class="ttl"><h1><span class="l">HFC Growth</span><span class="l">Case Study</span></h1><p class="by" data-a>Min Kim</p></div>
+  <p class="cap" data-a style="--d:2"><b>Each dot is one candidate.</b> 4,561 entered the pipeline from June 23 to September 14, 2026: <b>2,265 in Data Science</b> (blue) and <b>2,296 in Biology</b> (pink). Dots also draw the charts that follow.</p>
+</section>
+
+<section class="slide" id="summary" data-theme-is="light" data-act="Executive summary" data-t="Executive summary">
+  <h2><span class="l">Executive Summary</span></h2>
+  <div class="two">
+    <ul><li>My recommendation is to improve conversion first, then expand referrals and targeted outreach.</li>
+    <li>The optimized plan projects 20 first-task submissions per week from Week 4, with 10 in Biology and 10 in Data Science, within current sourcing and screening capacity.</li>
+    <li>I simulated three approaches to reaching 10 weekly activations in each field. Improving conversion and then scaling was the only one that met both targets.</li>
+    <li>I would expand tracking to capture repeat work and quality, review recruiting progress weekly, and assess channel performance and retention monthly.</li>
+    <li><b>Key risk:</b> the plan assumes 79 referrals per week, up from 11 historically. I would track referral volume weekly and add outreach if it falls short.</li></ul>
+    <div class="col">
+      <table><tr><th>Activations per week</th><th class="r">Data Science</th><th class="r">Biology</th><th class="r">Total</th></tr>
+      <tr><td>Scale channels within 40 sourcing hours</td><td class="r">8.36</td><td class="r">7.96</td><td class="r">16.32</td></tr>
+      <tr><td>Optimize at current volume</td><td class="r">5.17</td><td class="r">5.20</td><td class="r">10.36</td></tr>
+      <tr class="win"><td>Optimize, then scale</td><td class="r">10.02</td><td class="r">10.03</td><td class="r">20.05</td></tr></table>
+      <table><tr><th class="when">When</th><th>What I would deliver</th></tr>
+      <tr><td class="when">This week</td><td>Agree on the rollout with Chad. Within 48 hours, reserve first tasks with Delivery and contact the 32 onboarded Biology experts who have yet to submit.</td></tr>
+      <tr><td class="when">Week 4 onward</td><td>Reach and sustain 20 new first-task submissions per week, 10 per field. Track whether each cohort keeps submitting.</td></tr>
+      <tr><td class="when">Next project</td><td>Confirm what 10× volume means for the ML project, run a pilot, and prepare to launch in waves.</td></tr></table>
+    </div>
+  </div>
+</section>
+
+<section class="slide qd" id="q1" data-q="1" data-theme-is="pink" data-act="The ask" data-t="Question 1">
+  <h2><span class="l">Question 1</span></h2>
+  <div class="two"><div class="col"><p class="ask">“Working backward from Chad's need, how would you design an acquisition pipeline that not only recruits but also (1) activates and (2) retains top-tier biology and data science PhDs?”</p><div class="ans"><p class="lab">My answer</p><p class="body">Improve conversion first, then expand referrals and targeted outreach. The plan projects 20 first tasks per week from Week 4, 10 per field. It assumes 79 referrals per week, up from 11.</p></div></div><div class="dz fill" data-text="Q1" data-tn="1800" data-cols="hot"></div></div>
+</section>
+
+<section class="slide" id="ask" data-theme-is="gold" data-tr="rain" data-bg="cols" data-act="The ask" data-t="20 new PhDs every week">
+  <h2><span class="l">Chad needs 20 new PhDs</span><span class="l">tasking every week</span></h2>
+  <div class="cal" id="cal"></div>
+  <p class="cap" data-a style="--d:6"><b>Fig. 1 | The goal by week.</b> Nine weekly cohorts of 10 Data Science (blue) and 10 Biology (pink) experts from October 6 to December 7, 2026. That is 180 new experts, and they need to stay.</p>
+</section>
+
+<section class="slide" id="today" data-theme-is="dark" data-tr="swirl" data-act="Diagnosis" data-t="4,561 in, 82 out">
+  <h2><span class="l">4,561 candidates in,</span><span class="l">82 first tasks out</span></h2>
+  <div class="two w">
+    <div data-dots="4561" data-lit="4561" data-col="mute" class="fill"></div>
+    <div class="col" style="justify-content:space-between;height:100%">
+      <div data-dots="82" data-lit="82" data-col="hot" data-max="17" style="flex:1"></div>
+      <div class="row" data-a style="--d:3;gap:56px"><div class="col" style="gap:8px"><span class="num big">6.83</span><span class="sub">first tasks per week</span></div><div class="col" style="gap:8px"><span class="num big">34%</span><span class="sub">of the 20 per week target</span></div></div>
+    </div>
+  </div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 2 | Twelve weeks of pipeline.</b> June 23 to September 14, 2026. Both groups are counted by event date, so some first tasks came from people who entered earlier.</p>
+</section>
+
+<section class="slide" id="weeks" data-theme-is="light" data-tr="rain" data-act="Diagnosis" data-t="Neither field has reached 10">
+  <h2><span class="l">Neither field has reached 10</span><span class="l">in any of the last 12 weeks</span></h2>
+  <div style="display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;min-height:0">
+    <div class="key" data-a><span class="ds"><i></i>Data Science</span><span class="bio"><i></i>Biology</span></div>
+    <div class="plot" id="wplot"><div class="goal" style="bottom:calc(10/11*100%)"><span>Target, 10 per field</span></div></div>
+    <div><div class="ax" id="wax"></div><div class="mo sub"><span>Month 3</span><span>Month 4</span><span>Month 5</span></div></div>
+  </div>
+  <p class="cap" data-a style="--d:4"><b>Fig. 3 | Weekly first tasks by field.</b> One dot is one expert. Data Science averaged 4.25 and Biology 2.58. Biology has not passed 2 since Week 14.</p>
+</section>
+
+<section class="slide" id="funnel" data-theme-is="dark" data-tr="vortex" data-bg="cells" data-act="Diagnosis" data-t="The live funnel">
+  <h2><span class="l">Screening removes most people.</span><span class="l">Then nearly half drop out, twice.</span></h2>
+  <div class="flowwrap"><div class="flowlab" data-a id="fl0"></div><div data-flow="380.08,257.42,22.83,12.42,6.83"></div></div>
+  <p class="cap" data-a style="--d:4"><b>Fig. 4 | Average candidates per week by stage.</b> Stream height is to scale. Percentages are conversion from the previous stage. Stages are counted by event date, so later stages can include earlier entrants.</p>
+</section>
+
+<section class="slide" id="biology" data-theme-is="light" data-tr="swirl" data-act="Diagnosis" data-t="Biology stalls after onboarding">
+  <h2><span class="l">Biology finishes onboarding,</span><span class="l">then stalls</span></h2>
+  <div class="two eq">
+    <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:26px"><div class="row" data-a><span class="num big">70.83%</span><div><p class="lab">Data Science</p><p class="sub">6.00 onboarded per week, 4.25 first tasks</p></div></div><div data-dots="72" data-lit="51" data-col="ds" data-off="ds" data-ring="1" data-g="b"></div></div>
+    <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:26px"><div class="row" data-a style="--d:2"><span class="num big">40.26%</span><div><p class="lab">Biology</p><p class="sub">6.42 onboarded per week, 2.58 first tasks</p></div></div><div data-dots="77" data-lit="31" data-col="bio" data-off="bio" data-ring="1" data-g="b"></div></div>
+  </div>
+  <p class="cap" data-a style="--d:4"><b>Fig. 5 | First tasks relative to onboarding completions.</b> Twelve-week totals. Filled dots are first tasks (51 and 31). Rings are the remaining completions (72 and 77 in all).</p>
+</section>
+
+<section class="slide" id="queue" data-theme-is="pink" data-tr="dive" data-bg="cells" data-act="Diagnosis" data-t="The closed queue">
+  <h2><span class="l">With the queue closed,</span><span class="l">few Biology experts start</span></h2>
+  <div class="gates">
+    <div class="gate sub hd" data-a><span></span><span>No first task within 14 days</span><span></span><span>First task within 14 days</span></div>
+    <div class="gate"><div data-a><span class="num big">65.0%</span><p class="lab">Queue open</p><p class="sub">26 of 40, after 2.5 days on average</p></div><div data-dots="14" data-lit="14" data-col="mute" data-g="q" data-align="right" data-max="20"></div><div class="door open"></div><div data-dots="26" data-lit="26" data-col="hot" data-g="q" data-max="20"></div></div>
+    <div class="gate"><div data-a style="--d:2"><span class="num big">18.5%</span><p class="lab">Queue closed</p><p class="sub">5 of 27, after 11.6 days on average</p></div><div data-dots="22" data-lit="22" data-col="mute" data-g="q" data-align="right" data-max="20"></div><div class="door"></div><div data-dots="5" data-lit="5" data-col="hot" data-g="q" data-max="20"></div></div>
+  </div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 6 | Biology first tasks by queue status at onboarding completion.</b> The two groups onboarded at different times, so timing may explain part of the gap. Averages include only experts who submitted.</p>
+</section>
+
+<section class="slide" id="retention" data-theme-is="dark" data-tr="burst" data-act="Diagnosis" data-t="Retention to Day 90">
+  <h2><span class="l">Biology loses over half its experts by Day 60</span></h2>
+  <div class="ret" id="ret"></div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 7 | Experts still submitting, May 18 to July 15 activation cohort (n = 70).</b> Day 30 means two or more tasks in the first 30 days. Day 90 is an estimate that applies 1.5 times Day 60 attrition; a faint dot is half an expert.</p>
+</section>
+
+<section class="slide" id="more" data-theme-is="light" data-tr="rain" data-bg="cols" data-act="Diagnosis" data-t="More applications, fewer first tasks">
+  <h2><span class="l">Applications rose 84%.</span><span class="l">First tasks fell 36%.</span></h2>
+  <div class="two eq">
+    <div style="display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:80px 0"><p class="lab" data-a>Applications per week</p><div class="bars mute" id="m1"></div><div class="ax3 sub" style="display:flex;text-align:center;margin-top:-64px"><span style="flex:1">Month 3</span><span style="flex:1">Month 4</span><span style="flex:1">Month 5</span></div></div>
+    <div style="display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:80px 0"><p class="lab" data-a>First tasks per week</p><div class="bars hot" id="m2"></div><div class="ax3 sub" style="display:flex;text-align:center;margin-top:-64px"><span style="flex:1">Month 3</span><span style="flex:1">Month 4</span><span style="flex:1">Month 5</span></div></div>
+  </div>
+  <p class="cap" data-a style="--d:4"><b>Fig. 8 | Volume alone did not help.</b> June 23 to September 14, 2026. Separate scales, both from zero; dots fill the bars. Biology accounted for 10 of the 12 fewer first submissions between Months 3 and 5.</p>
+</section>
+
+<section class="slide" id="channels" data-theme-is="dark" data-tr="vortex" data-bg="cells" data-act="Diagnosis" data-steps="1" data-t="Five channels">
+  <h2><span class="l">Referrals convert at 13.6%.</span><span class="l">No other channel passes 1.3%.</span></h2>
+  <div class="dishes" id="dishes"></div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 9 | All 4,561 candidates by channel.</b> Dish area is proportional to intake. Gold dots are candidates who submitted a first task by September 14. Recent entrants had less time to convert. <span data-s="1">Careers Page is inbound, so I would hold its intake and improve the page and application.</span></p>
+</section>
+
+<section class="slide" id="paid" data-theme-is="gold" data-tr="dive" data-act="Diagnosis" data-t="Paid Social">
+  <h2><span class="l">1,300 people from Paid Social.</span><span class="l">One first task.</span></h2>
+  <div class="two">
+    <div data-dots="1300" data-lit="1" data-col="bio" data-off="mute" data-mode="disc" data-rim="1" data-spin=".05" data-litr="3.2"></div>
+    <div class="col" style="justify-content:center;gap:34px"><table data-a><tr><th>Period</th><th class="r">Spend</th><th class="r">Candidates</th><th class="r">First tasks from them</th></tr><tr><td>Month 3</td><td class="r">$2,000</td><td class="r">200</td><td class="r">1</td></tr><tr><td>Month 4</td><td class="r">$2,000</td><td class="r">200</td><td class="r">0</td></tr><tr><td>Month 5</td><td class="r">$9,000</td><td class="r">900</td><td class="r">0</td></tr><tr><td><b>Total</b></td><td class="r"><b>$13,000</b></td><td class="r"><b>1,300</b></td><td class="r"><b>1</b></td></tr></table>
+    <p class="body" data-a style="--d:2">Spend and intake both rose 4.5 times in Month 5. Pause the channel.</p></div>
+  </div>
+  <p class="cap" data-a style="--d:4"><b>Fig. 10 | Paid Social intake, June 23 to September 14, 2026.</b> Follows each intake month to September 14. Later cohorts had less time to submit.</p>
+</section>
+
+<section class="slide" id="referral" data-theme-is="light" data-tr="swirl" data-act="Diagnosis" data-t="Three people carry referrals">
+  <h2><span class="l">Three referrers produced</span><span class="l">62% of the passes</span></h2>
+  <div class="refs" id="refs"></div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 11 | 132 referrals from 34 referrers.</b> Dark dots passed screening (50). Expand the program by finding more people like the top referrers and raising their incentives. June 23 to September 14, 2026.</p>
+</section>
+
+<section class="slide" id="scenarios" data-theme-is="dark" data-tr="rain" data-bg="cols" data-act="Simulation" data-t="Three scenarios">
+  <h2><span class="l">Only one scenario gets</span><span class="l">both fields to 10</span></h2>
+  <div class="scen" id="scen"></div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 12 | Projected first tasks per week.</b> Dots fill bars to scale. All scenarios other than today are model projections. The scaling scenarios assume 79 referrals per week, up from 11.</p>
+</section>
+
+<section class="slide" id="levers" data-theme-is="light" data-tr="swirl" data-act="Simulation" data-t="Two outreach levers">
+  <h2><span class="l">Follow up more, and start</span><span class="l">from better lists</span></h2>
+  <div class="two eq">
+    <div class="lev"><p class="lab" data-a>Applied within 14 days, by outreach messages received</p><div class="g">
+      <div><div data-a><span class="num">12.2%</span><p class="sub">1 message</p></div><div data-dots="909" data-lit="111" data-col="ds" data-g="l1"></div></div>
+      <div><div data-a><span class="num">25.0%</span><p class="sub">2 messages</p></div><div data-dots="424" data-lit="106" data-col="ds" data-g="l1"></div></div>
+      <div><div data-a><span class="num">35.3%</span><p class="sub">3 messages</p></div><div data-dots="170" data-lit="60" data-col="ds" data-g="l1"></div></div></div></div>
+    <div class="lev"><p class="lab" data-a>Applied, by outreach lead source</p><div class="g">
+      <div><div data-a><span class="num">9.0%</span><p class="sub">LinkedIn</p></div><div data-dots="835" data-lit="75" data-col="ds" data-g="l1"></div></div>
+      <div><div data-a><span class="num">26.3%</span><p class="sub">Google Scholar</p></div><div data-dots="662" data-lit="174" data-col="ds" data-g="l1"></div></div>
+      <div><div data-a><span class="num">20.1%</span><p class="sub">Conferences</p></div><div data-dots="303" data-lit="61" data-col="ds" data-g="l1"></div></div></div></div>
+  </div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 13 | Outreach contacts who applied.</b> One dot is one contact; blue dots applied. Observed rates, not a controlled test. I would randomize one extra reminder to check the message effect.</p>
+</section>
+
+<section class="slide" id="optimize" data-theme-is="dark" data-tr="rain" data-act="Simulation" data-t="Four fixes, same volume">
+  <h2><span class="l">Four fixes add 52%</span><span class="l">with no extra recruiting volume</span></h2>
+  <div class="wf" id="wf"></div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 14 | Modeled first tasks per week at the same 150 outreach contacts.</b> Adds 2.38 sourcer hours per week, for 24.9 of the 40 available. Biology accounts for 2.61 of the 3.53 gain.</p>
+</section>
+
+<section class="slide" id="mix" data-theme-is="light" data-tr="swirl" data-act="Simulation" data-steps="1" data-t="Rebalancing outreach">
+  <h2><span class="l">Then move outreach</span><span class="l">toward Data Science</span></h2>
+  <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:30px;min-height:0">
+    <div class="stack"><p class="body" data-only="0" style="max-width:none">All 40 sourcing hours: 240 contacts give 22.04 first tasks, but <b>Data Science stays under 10</b>.</p><p class="body" data-only="1" style="max-width:none">Rebalanced: 190 contacts and 31.5 hours give 20.05, with <b>both fields at 10</b>.</p></div>
+    <div class="two eq">
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:24px"><div class="row"><div class="stack"><span class="num big" data-only="0">8.87</span><span class="num big" data-only="1">10.02</span></div><div><p class="lab">Data Science first tasks per week</p><div class="stack sub"><span data-only="0">107 outreach contacts</span><span data-only="1">150 outreach contacts</span></div></div></div><div data-dots="107" data-dots1="150" data-lit="999" data-col="ds" data-g="mx" data-gn="150"></div></div>
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:24px"><div class="row"><div class="stack"><span class="num big" data-only="0">13.17</span><span class="num big" data-only="1">10.03</span></div><div><p class="lab">Biology first tasks per week</p><div class="stack sub"><span data-only="0">133 outreach contacts</span><span data-only="1">40 outreach contacts</span></div></div></div><div data-dots="133" data-dots1="40" data-lit="999" data-col="bio" data-g="mx" data-gn="150"></div></div>
+    </div>
+  </div>
+  <p class="cap" data-a style="--d:4"><b>Fig. 15 | Weekly outreach contacts by field.</b> One dot is one contact per week. Referrals stay at 27 in Data Science and 52 in Biology in both scenarios.</p>
+</section>
+
+<section class="slide" id="same-intake" data-theme-is="dark" data-tr="vortex" data-bg="cells" data-act="Simulation" data-steps="1" data-t="Same intake, nearly triple the output">
+  <h2><span class="l">Same weekly intake,</span><span class="l">nearly triple the first tasks</span></h2>
+  <div class="flowwrap"><div class="stack"><div class="flowlab" data-only="0" id="fl1"></div><div class="flowlab" data-only="1" id="fl2"></div></div><div data-flow="380.08,257.42,22.83,12.42,6.83" data-flow1="378.08,236.80,51.26,30.89,20.05"></div></div>
+  <div class="stack cap"><p data-only="0"><b>Fig. 16 | Today.</b> Average candidates per week by stage, June 23 to September 14, 2026. Stream height is to scale.</p><p data-only="1"><b>Fig. 16 | The optimized plan.</b> About the same intake and 8% fewer applications to review, with 2.9 times the first tasks. The plan holds Careers Page intake and pauses Paid Social and University Lab.</p></div>
+</section>
+
+<section class="slide" id="cost" data-theme-is="light" data-tr="burst" data-act="Simulation" data-t="It fits the team we have">
+  <h2><span class="l">Optimizing first fits</span><span class="l">the team we already have</span></h2>
+  <div class="meters" id="meters"></div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 17 | Two ways to reach 20 per week.</b> Both assume 79 referrals per week. Sourcing labor at $30 per hour counts only hours above 40. Screening, onboarding and referral incentives are not yet priced.</p>
+</section>
+
+<section class="slide" id="risk" data-theme-is="gold" data-tr="burst" data-bg="cells" data-act="Simulation" data-t="The referral assumption">
+  <h2><span class="l">The plan rests on referrals</span><span class="l">going from 11 to 79 a week</span></h2>
+  <div class="two w">
+    <div style="display:grid;grid-template-columns:.42fr 1fr;gap:60px;min-height:0">
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:24px"><div data-a><span class="num big">11</span><p class="sub">per week today</p></div><div data-dots="11" data-lit="11" data-col="fg" data-g="r" data-max="26"></div></div>
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:24px"><div data-a style="--d:1"><span class="num big">79</span><p class="sub">per week in the plan</p></div><div data-dots="79" data-lit="11" data-col="fg" data-off="fg" data-ring="1" data-g="r" data-max="26"></div></div>
+    </div>
+    <div class="col" style="justify-content:center;gap:34px">
+      <div data-a style="--d:3"><span class="num">193</span><p class="body">more Google Scholar leads to find over six weeks</p></div>
+      <div data-a style="--d:4"><span class="num">16</span><p class="body">more conference leads to find over six weeks</p></div>
+      <p class="body" data-a style="--d:5">I would track referral volume weekly and add outreach if it falls short.</p>
+    </div>
+  </div>
+  <p class="cap" data-a style="--d:6"><b>Fig. 18 | Candidate supply is the main constraint.</b> Filled dots are today's 11 weekly referrals. Rings are the 68 more the plan needs each week.</p>
+</section>
+
+<section class="slide" id="day90" data-theme-is="dark" data-tr="rain" data-act="Simulation" data-t="What Day 90 takes">
+  <h2><span class="l">Keeping 20 to Day 90</span><span class="l">takes about 54 starts a week</span></h2>
+  <div class="cols3" id="d90"></div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 19 | First tasks needed per week to keep 10 experts per field at each checkpoint.</b> Optimized pipeline. One dot is one expert, rounded: 20.08, 32.69 and 53.56. Without optimizing, the figures are 21, 38 and 85.</p>
+</section>
+
+<section class="slide" id="rollout" data-theme-is="pink" data-tr="swirl" data-bg="cols" data-act="Plan" data-t="First 48 hours to Week 4">
+  <h2><span class="l">In the first 48 hours,</span><span class="l">contact 32 waiting experts</span></h2>
+  <div class="two" style="grid-template-columns:.42fr 1fr" id="rl">
+    <div data-dots="32" data-lit="32" data-col="hot" data-cols="4" data-max="30" data-align="left"></div>
+    <div class="steps" style="align-content:center">
+      <div data-a><span class="lab">First 48 hours</span><span class="sub">Growth Ops</span><p class="body">Contact the 32 Biology experts who finished onboarding with a closed queue and had not submitted.</p></div>
+      <div data-a style="--d:1"><span class="lab">First 48 hours</span><span class="sub">Delivery, Onboarding Coordinator</span><p class="body">Reserve first tasks and send links to experts who confirm availability.</p></div>
+      <div data-a style="--d:2"><span class="lab">Weeks 1–2</span><span class="sub">Sourcers</span><p class="body">Pilot referrals, shift some LinkedIn outreach to Google Scholar, and raise the three-message share to 40%.</p></div>
+      <div data-a style="--d:3"><span class="lab">Weeks 3–4</span><span class="sub">Growth Ops, Chad</span><p class="body">Forecast first tasks by field. If either is below 10, find the gap and agree how to close it.</p></div>
+    </div>
+  </div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 20 | The 32.</b> Biology experts onboarded between June 23 and September 14, 2026 who were still waiting on a first task at September 14.</p>
+</section>
+
+<section class="slide" id="keep" data-theme-is="light" data-tr="burst" data-act="Plan" data-t="After the first task">
+  <h2><span class="l">After the first task,</span><span class="l">line up the next one</span></h2>
+  <div class="steps" style="align-content:center">
+    <div data-a><span class="lab">After first task</span><span class="sub">Delivery</span><p class="body">Assign a cohort owner, reserve the next eligible task and notify experts when it opens. Follow up on missed submissions.</p></div>
+    <div data-a style="--d:1"><span class="lab">First 30 days</span><span class="sub">Growth Ops, Delivery</span><p class="body">Track second submissions and weekly activity by cohort and field. Fix gaps in task availability.</p></div>
+    <div data-a style="--d:2"><span class="lab">Before scaling</span><span class="sub">Sourcers, Growth Ops, Chad</span><p class="body">Confirm 244 weekly referrals, 701 more Scholar leads, 188 more conference leads, 20.3 more sourcer hours and about 217 more reviews per week.</p></div>
+    <div data-a style="--d:3"><span class="lab">Days 60 and 90</span><span class="sub">Growth Ops, Delivery</span><p class="body">Count who still submits by cohort and field. Update the forecast before the next recruiting wave.</p></div>
+  </div>
+  <p class="cap" data-a style="--d:5"><b>Goal | 10 Data Science and 10 Biology experts still submitting at Day 90, per weekly cohort.</b> The Week 4 plan alone projects about 10 in total. Extra sourcing labor is estimated at $3,650 over six weeks.</p>
+</section>
+
+<section class="slide qd" id="q2" data-q="2" data-theme-is="pink" data-act="Metrics" data-t="Question 2">
+  <h2><span class="l">Question 2</span></h2>
+  <div class="two"><div class="col"><p class="ask">“What metrics should you prioritise as you roll out the new pipeline? Why are the metrics you selected important?”</p><div class="ans"><p class="lab">My answer</p><ol><li><b>Weekly first submissions by field.</b> The primary goal.</li><li><b>End-to-end conversion by channel.</b> Guides where to put sourcing hours and budget.</li><li><b>First task by queue status.</b> The biggest Biology bottleneck.</li><li><b>Day 30, 60 and 90 retention by field.</b> Tracks repeat work and plans recruiting needs.</li><li><b>Three-rejection rate.</b> Guards quality as volume grows.</li></ol></div></div><div class="dz fill" data-text="Q2" data-tn="1800" data-cols="hot"></div></div>
+</section>
+
+<section class="slide" id="metrics" data-theme-is="dark" data-tr="swirl" data-act="Metrics" data-steps="4" data-t="Five rollout metrics">
+  <h2><span class="l">Five metrics run the rollout</span></h2>
+  <div class="met"><div class="stack" id="mdl"></div><div class="stack dz" id="mdz"></div></div>
+  <div class="stack cap" id="mcap"></div>
+</section>
+
+<section class="slide qd" id="q3" data-q="3" data-theme-is="pink" data-act="What comes next" data-t="Question 3">
+  <h2><span class="l">Question 3</span></h2>
+  <div class="two"><div class="col"><p class="ask">When these two projects finish in about three months, an ML PhD project is expected to follow. Early signal from the customer is about ten times the volume.</p><div class="ans"><p class="lab">My answer</p><p class="body">Use the three months to test the recruiting improvements, run a small ML pilot, and plan the launch from the pilot results.</p></div></div><div class="dz fill" data-text="Q3" data-tn="1800" data-cols="hot"></div></div>
+</section>
+
+<section class="slide" id="tenx" data-theme-is="blue" data-tr="burst" data-bg="cells" data-act="What comes next" data-t="Ten times the volume">
+  <h2><span class="l">Ten times the volume would need</span><span class="l">790 referrals a week</span></h2>
+  <div class="two">
+    <div style="display:grid;grid-template-columns:.5fr 1fr;gap:50px;min-height:0">
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:22px"><div data-a><span class="num">~150</span><p class="sub">active experts today</p></div><div data-dots="150" data-lit="150" data-col="hot" data-g="t"></div></div>
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:22px"><div data-a style="--d:1"><span class="num">790</span><p class="sub">referrals needed every week</p></div><div data-dots="790" data-lit="790" data-col="fg" data-g="t"></div></div>
+    </div>
+    <div class="facts" style="align-content:center;grid-template-columns:1fr 1fr">
+      <div data-a style="--d:2"><span class="num mid">1,900</span><p class="sub">outreach contacts per week</p></div>
+      <div data-a style="--d:2"><span class="num mid">16 sourcers</span><p class="sub">at 20 hours each, 14 more than today</p></div>
+      <div data-a style="--d:3"><span class="num mid">12 reviewers</span><p class="sub">for about 2,370 applications per week, 10 more than today</p></div>
+      <div data-a style="--d:3"><span class="num mid">474 starts</span><p class="sub">and 309 onboarding completions per week</p></div>
+      <div data-a style="--d:4"><span class="num mid">200</span><p class="sub">first tasks per week, plus follow-on work and QA cover</p></div>
+      <div data-a style="--d:4"><span class="num mid">$56,700</span><p class="sub">six-week sourcing, $49,500 above existing capacity</p></div>
+    </div>
+  </div>
+  <p class="cap" data-a style="--d:5"><b>Fig. 21 | A linear 10× of the optimized plan for the expected ML project.</b> Assumes the customer means 200 first tasks per week, which I would confirm in Month 1. Screening, onboarding, QA and incentives still need pricing.</p>
+</section>
+
+<section class="slide" id="sources" data-theme-is="blue" data-tr="swirl" data-act="What comes next" data-t="New ML sources">
+  <h2><span class="l">So I would open</span><span class="l">three new sources</span></h2>
+  <div class="cols3 eqt">
+    <div><div data-dots="150" data-lit="150" data-col="hot" data-mode="disc" data-rim="1" data-spin=".12" data-max="13"></div><div class="col" data-a style="gap:10px"><p class="num mid">Existing experts</p><p class="body">Survey the ~150 active experts for ML backgrounds. They have already passed screening and onboarding.</p></div></div>
+    <div><div data-text="ML" data-tn="1800" data-cols="fg,fg"></div><div class="col" data-a style="gap:10px;--d:1"><p class="num mid">ML channels</p><p class="body">NeurIPS and ICML author lists, GitHub and Hugging Face, where public work shows skill before screening.</p></div></div>
+    <div><div data-dots="20" data-lit="2" data-col="hot" data-off="fg" data-ring="1" data-mode="disc" data-rim="1" data-spin="-.12" data-max="18"></div><div class="col" data-a style="gap:10px;--d:2"><p class="num mid">ML lab partnerships</p><p class="body">Follow the 20 University Lab candidates. 2 had passed screening and none had activated at cutoff.</p></div></div>
+  </div>
+  <p class="cap" data-a style="--d:4"><b>How I would test them |</b> Compare each new source with existing channels on screening pass rate, time to first task and QA outcomes. Build the launch forecast on the sources that perform best.</p>
+</section>
+
+<section class="slide" id="months" data-theme-is="light" data-tr="rain" data-bg="cols" data-act="What comes next" data-t="Three months to prepare">
+  <h2><span class="l">Three months to get ready</span></h2>
+  <div class="cols3" style="align-items:start" id="mos">
+    <div style="grid-template-rows:auto auto;gap:24px"><p class="num" data-a>Month 1</p><div class="col" data-a style="--d:1"><p class="body"><b>Run outreach experiments.</b> One extra reminder, more targeted LinkedIn messages.</p><p class="body"><b>Set screening priorities.</b> Track passes per 100 reviews.</p><p class="body"><b>Test same-day onboarding links</b> and agree first-task reserves with Delivery.</p><p class="body"><b>Confirm what 10× means</b> with the customer.</p></div></div>
+    <div style="grid-template-rows:auto auto;gap:24px"><p class="num" data-a style="--d:2">Month 2</p><div class="col" data-a style="--d:3"><p class="body"><b>Follow the University Lab cohort</b> to first task, then decide whether to expand.</p><p class="body"><b>Run a small ML pilot.</b> Compare screening yield, staff time, activation speed and cost, repeat work and QA outcomes by source.</p></div></div>
+    <div style="grid-template-rows:auto auto;gap:24px"><p class="num" data-a style="--d:4">Month 3</p><div class="col" data-a style="--d:5"><p class="body"><b>Revise the forecast</b> with pilot results and shift sourcing to the strongest channels.</p><p class="body"><b>Bring Chad and Finance</b> a staffing and budget request.</p><p class="body"><b>Launch in waves</b> sized to supply, review capacity and available tasks.</p></div></div>
+  </div>
+  <p class="cap" data-a style="--d:6"><b>Owners |</b> Growth leads every workstream except screening priorities (Reviewers) and onboarding and task readiness (Onboarding Coordinator, Delivery). Sourcers share outreach and lab follow-up, and Delivery shares the launch.</p>
+</section>
+
+<section class="slide" id="reflection" data-theme-is="dark" data-tr="swirl" data-act="Close" data-t="What I would do differently">
+  <h2><span class="l">Understand the data first,</span><span class="l">then draft</span></h2>
+  <div class="cols3 eqt">
+    <div><div data-dots="400" data-lit="400" data-col="mute" data-jit="3.4" data-g="rx"></div><div class="col" data-a style="gap:10px"><p class="num mid">Before the interview</p><p class="body">I practiced by pasting the prompt into AI, generating a draft and revising it. That worked for simpler cases.</p></div></div>
+    <div><div data-dots="400" data-lit="400" data-col="ds" data-jit="1.1" data-g="rx"></div><div class="col" data-a style="gap:10px;--d:2"><p class="num mid">During it</p><p class="body">I started drafting before I had explored the spreadsheet, and spent too much of the hour editing.</p></div></div>
+    <div><div data-dots="400" data-lit="400" data-col="hot" data-g="rx"></div><div class="col" data-a style="gap:10px;--d:4"><p class="num mid">After it</p><p class="body">I started in Excel, wrote down what each finding meant, and wrote the main argument myself.</p></div></div>
+  </div>
+  <p class="cap" data-a style="--d:6"><b>Next time |</b> I would spend the first part of the hour understanding the data and deciding which findings matter before drafting.</p>
+</section>
+
+<section class="slide" id="close" data-theme-is="gold" data-tr="vortex" data-bg="cells" data-act="Close" data-t="Convert first, then scale">
+  <div class="zone"><div data-text="2" data-tn="2265" data-cols="ds"></div><div data-text="0" data-tn="2296" data-cols="bio"></div></div>
+  <div style="display:grid;align-content:space-between;gap:40px"><h2><span class="l">Convert first,</span><span class="l">then scale</span></h2>
+  <ol><li data-a style="--d:1"><b>This week</b>Agree the rollout with Chad, reserve first tasks and contact the 32.</li><li data-a style="--d:2"><b>From Week 4</b>Reach and sustain 20 new first tasks per week, 10 per field.</li><li data-a style="--d:3"><b>Next project</b>Pilot ML sources and launch in waves.</li></ol></div>
+  <p class="cap" data-a style="--d:5"><b>Min Kim |</b> HFC Growth Case Study. The method follows below.</p>
+</section>
+
+<section class="slide" id="method" data-theme-is="light" data-tr="swirl" data-act="Close" data-t="Method">
+  <h2><span class="l">How each stage was counted</span></h2>
+  <table data-a style="align-self:center"><tr><th>Stage</th><th>Data used</th><th>Rule</th></tr>
+  <tr><td><b>Attract</b></td><td>contacted_date, applied_date</td><td>First contact date. If blank, the application date stands in.</td></tr>
+  <tr><td><b>Apply</b></td><td>applied_date</td><td>Submitted an application during the period.</td></tr>
+  <tr><td><b>Screen pass</b></td><td>screen_result, screen_date</td><td>Result was Pass, assigned by screening date.</td></tr>
+  <tr><td><b>Onboarded</b></td><td>onboarded_date</td><td>Completed onboarding during the period.</td></tr>
+  <tr><td><b>Activated</b></td><td>first_task_date</td><td>Submitted a first task during the period.</td></tr>
+  <tr><td><b>Retained</b></td><td>tasks_first_30_days, still_tasking_at_day_60</td><td>Day 30: two or more tasks. Day 60: recorded Yes among Yes or No. Day 90: estimated at 1.5 times Day 60 attrition.</td></tr></table>
+  <p class="cap" data-a style="--d:3"><b>Periods |</b> One month is 28 days. The baseline is Months 3 to 5, June 23 to September 14, 2026. Twelve-week counts shown as dots are weekly averages multiplied by 12 and match the channel totals.</p>
+</section>
+</main>
+
+<div id="prog"></div>
+<nav id="bar" aria-label="Page navigation"><span id="pos">1 / 29</span><button id="bIdx" aria-label="Contents" title="Contents" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></nav>
+<div id="index" class="sheet" hidden role="dialog" aria-label="Contents"><div class="in" id="idx"></div></div>
+<div id="tip" hidden></div>
+
+<script>
+(()=>{'use strict';
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- slide content built from the case's numbers ---------- */
+{ const c=$('#cal');let h='<div class="prep"><p class="lab">Weeks 1–3</p><p class="sub" style="color:var(--fg)">Recruit and screen, begin onboarding, prepare first tasks</p></div>';
+  const d=['Sep 15','Sep 22','Sep 29','Oct 6','Oct 13','Oct 20','Oct 27','Nov 3','Nov 10','Nov 17','Nov 24','Dec 1'];
+  for(let w=1;w<=12;w++){ if(w>3)h+=`<div class="wdots" style="--i:${w};grid-column:${w};grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:4px;min-height:0"><div data-dots="10" data-lit="10" data-col="ds" data-cols="1" data-align="bottom" data-g="c" data-max="22"></div><div data-dots="10" data-lit="10" data-col="bio" data-cols="1" data-align="bottom" data-g="c" data-max="22"></div></div>`;
+    h+=`<div class="wk${w<4?' p':''}" style="--i:${w};grid-column:${w};grid-row:3">${w<4?'Wk ':''}${w<4?w:'Wk '+w}<small>${d[w-1]}</small></div>`;}
+  c.innerHTML=h; }
+{ const D=[4,4,8,2,4,2,6,5,2,4,5,5],B=[3,6,2,4,4,5,1,1,1,1,2,1];
+  D.forEach((v,i)=>{ $('#wplot').insertAdjacentHTML('beforeend',`<div class="w" data-tip="Week ${i+9}\nData Science ${v}\nBiology ${B[i]}"><div data-dots="${v}" data-lit="${v}" data-col="ds" data-cols="1" data-align="bottom" data-rows="11"></div><div data-dots="${B[i]}" data-lit="${B[i]}" data-col="bio" data-cols="1" data-align="bottom" data-rows="11"></div></div>`);
+    $('#wax').insertAdjacentHTML('beforeend',`<span class="lab">${i+9}</span>`); }); }
+{ const st=['Attract','Apply','Screen pass','Onboarded','First task'];
+  const mk=(id,v,p)=>$(id).innerHTML=v.map((x,i)=>`<div><span class="lab">${st[i]}</span><span class="num">${x}</span><span class="sub">${i?p[i]:'per week'}</span></div>`).join('');
+  const a=['380.08','257.42','22.83','12.42','6.83'],ap=['','67.73%','8.87%','54.38%','55.03%'];
+  mk('#fl0',a,ap);mk('#fl1',a,ap);
+  mk('#fl2',['378.08','236.80','51.26','30.89','20.05'],['','62.6%','21.6%','60.3%','64.9%']); }
+{ const cols=[['Activated',40,'100%',30,'100%'],['Day 30',40,'100%',29,'96.7%'],['Day 60',29,'72.5%',13,'43.3%'],['Day 90 (est.)',23.5,'58.75%',4.5,'15%']];
+  const row=(nm,k,n,c)=>`<div class="fld" data-a><p class="lab">${nm}</p><p class="sub">${n} experts</p></div>`+cols.map((x,i)=>`<div class="c${i==3?' est':''}" data-tip="${nm}, ${x[0]}\n${x[k]} of ${n}"><span class="num mid" data-a style="--d:${i}">${x[k+1]}</span><div data-dots="${n}" data-lit="${x[k]}" data-col="${c}" data-off="${c}" data-ring="1" data-g="rt" data-max="17"></div></div>`).join('');
+  $('#ret').innerHTML='<span class="x0"></span>'+cols.map(x=>`<span class="lab">${x[0]}</span>`).join('')+row('Data Science',1,40,'ds')+row('Biology',3,30,'bio'); }
+{ const bar=(v,m,l)=>`<div class="bar" data-fill style="height:${v/m*100}%" data-tip="${l}"><span class="num mid">${v.toFixed(2)}</span></div>`;
+  $('#m1').innerHTML=[203.25,194.5,374.5].map((v,i)=>bar(v,374.5,`Month ${i+3}: ${v} applications per week`)).join('');
+  $('#m2').innerHTML=[8.25,7,5.25].map((v,i)=>bar(v,8.25,`Month ${i+3}: ${v} first tasks per week`)).join(''); }
+{ const C=[['Sourcer Outreach',1800,20,'1.11%','Improve, then scale',1],['Careers Page',1309,16,'1.22%','Optimize'],['Paid Social',1300,1,'0.08%','Pause'],['Expert Referral',132,18,'13.6%','Expand',1],['University Lab',20,0,'0%','Pending']];
+  $('#dishes').innerHTML=C.map((c,i)=>`<div class="${i>2?'o4':''}" data-dots="${c[1]}" data-lit="${c[2]}" data-col="hot" data-mode="disc" data-rim="1" data-g="d" data-spin="${i%2?-.03:.03}" data-litr="2.1" data-tip="${c[0]}\n${c[2]} of ${c[1].toLocaleString('en-US')} submitted a first task"></div>`).join('')
+   +C.map((c,i)=>`<div class="t ${i>2?'o4t':''}"><span class="num" data-a style="--d:${i}">${c[3]}</span><span class="lab">${c[0]}</span><span class="sub">${c[2]} of ${c[1].toLocaleString('en-US')}</span><span class="pill${c[5]?' go':''}" data-s="1">${c[4]}</span></div>`).join(''); }
+{ const R=[['EXP-102',47,16],['EXP-011',22,8],['EXP-036',10,7],['EXP-015',6,2],['EXP-048',3,2],['29 others',44,15]];
+  $('#refs').innerHTML=R.map((r,i)=>`<div class="${i>2?'r2':''}" data-dots="${r[1]}" data-lit="${r[2]}" data-col="${i<3?'bio':'fg'}" data-mode="disc" data-rim="1" data-g="rf" data-spin="${i%2?-.1:.1}" data-max="17"></div>`).join('')
+   +R.map((r,i)=>`<div class="t ${i>2?'r2t':''}" data-a style="--d:${i}"><span class="num mid">${r[2]}</span><span class="lab">${r[0]}</span><span class="sub">passes of ${r[1]}</span></div>`).join('');
+  $('#referral .cap').innerHTML=$('#referral .cap').innerHTML.replace('Dark dots passed screening (50).','Pink and dark dots passed screening (50); pink marks the top three.'); }
+{ const S=[['Today','average of 12 weeks',4.25,2.58,'6.83'],['Scale channels','within 40 sourcing hours',8.36,7.96,'16.32'],['Optimize','at current volume',5.17,5.20,'10.36'],['Optimize, then scale','31.5 sourcing hours',10.02,10.03,'20.05']];
+  $('#scen').innerHTML=S.map((s,i)=>`<div><div class="bars"><div class="bar ds" data-fill="ds" style="height:${s[2]/12*100}%" data-tip="${s[0]}\nData Science ${s[2].toFixed(2)}"><span class="num mid">${s[2].toFixed(2)}</span></div><div class="bar bio" data-fill="bio" style="height:${s[3]/12*100}%" data-tip="${s[0]}\nBiology ${s[3].toFixed(2)}"><span class="num mid">${s[3].toFixed(2)}</span></div><div class="goal" style="bottom:${10/12*100}%;z-index:-1"></div></div><div class="t" data-a style="--d:${i}"><span class="lab">${s[0]}</span><span class="sub">${s[4]} in total, ${s[1]}</span></div></div>`).join('');
+  $('#scen').insertAdjacentHTML('beforebegin','');
+  $('#scenarios .cap b').insertAdjacentHTML('afterend',' Blue is Data Science, pink is Biology, and the dashed line is the target of 10 per field.'); }
+{ const W=[['Today','',0,6.83,'6.83','mute'],['Attract','Three-message share from 11.4% to 40%',6.83,1.94,'+1.94','hot'],['Apply','Move 209 LinkedIn contacts to Google Scholar',8.77,.35,'+0.35','hot'],['Onboard','Biology completes at the Data Science rate',9.12,.19,'+0.19','hot'],['Activate','Reserve first tasks for closed-queue Biology',9.31,1.05,'+1.05','hot'],['Optimized','',0,10.36,'10.36','fg']];
+  $('#wf').innerHTML=W.map(w=>`<div class="cell"><div class="bar ${w[5]}" data-fill="${w[5]}" style="bottom:${w[2]/12*100}%;height:${w[3]/12*100}%" data-tip="${w[0]}: ${w[4]} per week"><span class="num mid">${w[4]}</span></div></div>`).join('')+W.map((w,i)=>`<div class="t" data-a style="--d:${i}"><span class="lab">${w[0]}</span><span class="sub">${w[1]}</span></div>`).join(''); }
+{ const M=[['Sourcer hours per week','40 available',67.7,31.5,80,40,v=>v],['Outreach contacts per week','266 estimated capacity',450,190,532,266,v=>v],['Extra sourcing labor, six weeks','',4980,0,9960,null,v=>'$'+v.toLocaleString('en-US')]];
+  $('#meters').innerHTML='<div class="key" data-a><span class="mute"><i></i>Scale only</span><span class="ds"><i></i>Optimize, then scale</span></div>'+M.map((m,i)=>`<div class="meter" data-a style="--d:${i}"><div><p class="lab">${m[0]}</p><p class="sub">${m[1]}</p></div><div class="track">${m[5]?`<div style="position:absolute;left:${m[5]/m[4]*100}%;top:-10px;bottom:-10px;border-left:4px dashed var(--fg)"></div>`:''}<div class="b mute"><i style="--w:${m[2]/m[4]*100}%"></i><span class="num mid">${m[6](m[2])}</span></div><div class="b ds"><i style="--w:${m[3]/m[4]*100}%"></i><span class="num mid" style="position:relative;background:var(--bg);padding:0 8px">${m[6](m[3])}</span></div></div></div>`).join('');
+  $('#cost .cap b').insertAdjacentHTML('afterend',' Dashed lines mark current capacity.'); }
+{ const D=[['Day 30','20',10,10,'Fits current capacity: 31.5 sourcer hours and 237 applications.'],['Day 60','33',12,21,'43.8 sourcer hours, about 4 over. 381 of 400 reviews.'],['Day 90 (est.)','54',14,40,'60.3 sourcer hours and $3,650 over six weeks. 617 applications against 400 reviews.']];
+  $('#d90').innerHTML=D.map((d,i)=>`<div><div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:24px;min-height:0"><div class="row" data-a style="--d:${i}"><span class="num big">${d[1]}</span><div><p class="lab">${d[0]}</p><p class="sub">${d[2]} Data Science, ${d[3]} Biology</p></div></div><div data-dots="${d[2]+d[3]}" data-lit="${d[2]}" data-col="ds" data-off="bio" data-solid="1" data-g="n" data-max="21"></div></div><p class="body" data-a style="--d:${i+2};min-height:140px">${d[4]}</p></div>`).join(''); }
+{ const M=[
+  ['Weekly first submissions by field','Distinct experts counted in the week of their first task, reported separately for Biology and Data Science.','6.83 per week: 4.25 Data Science, 2.58 Biology.','Whether each field is on pace for 10 per week from Week 4.','6.83','The primary goal.'],
+  ['End-to-end conversion by channel','First-task submitters by period end, divided by candidates who entered during the period.','Referral 13.6%, Careers Page 1.22%, Outreach 1.11%, Paid Social 0.08%, University Lab 0%.','Where sourcing hours and budget go.','13.6%','The dots show Expert Referral, 18 of 132.'],
+  ['First task by queue status','Biology experts who submit within 14 days of finishing onboarding, divided by those with at least 14 days of follow-up.','65.0% with an open queue (26 of 40). 18.5% closed (5 of 27).','How many first tasks Delivery reserves for upcoming completions.','18.5%','The dots show the closed-queue rate.'],
+  ['Day 30, 60 and 90 retention by field','Day 30: two or more tasks. Day 60: recorded as active. Day 90: 1 − min(100%, 1.5 × Day 60 attrition).','Overall 98.3%, 60.0% and an estimated 40.0%. Biology falls to 43.3% and 15.0%.','Second-task follow-up, recruiting buffers and task supply.','60%','The dots show overall Day 60 retention, 42 of 70.'],
+  ['Three-rejection rate','Experts with three or more QA rejections in their first 30 days, divided by activated experts with recorded QA counts.','20.3% overall (12 of 59): 18.2% Data Science, 23.1% Biology.','Flag an expert at two rejections. Delivery removes them at the third.','20.3%','This guards quality as volume grows.']];
+  $('#mdl').innerHTML=M.map((m,i)=>`<dl data-only="${i}"><h3>${i+1}. ${m[0]}</h3><div><dt>Definition</dt><dd>${m[1]}</dd></div><div><dt>Today</dt><dd>${m[2]}</dd></div><div><dt>Decision it drives</dt><dd>${m[3]}</dd></div></dl>`).join('');
+  $('#mdz').innerHTML=M.map((m,i)=>`<div data-only="${i}" data-text="${m[4]}" data-cols="hot" class="fill"></div>`).join('');
+  $('#mcap').innerHTML=M.map((m,i)=>`<p data-only="${i}"><b>Metric ${i+1} of 5 |</b> ${m[5]} Baseline June 23 to September 14, 2026.</p>`).join(''); }
+
+
+/* ---------- unfold the click-through steps into their own bands ---------- */
+const secs=[],QOF={'The ask':1,Diagnosis:1,Simulation:1,Plan:1,Metrics:2,'What comes next':3};let num=0,hi=-1;
+$$('.slide').forEach(s=>{const div=+s.dataset.q||0,n=div||s.id==='summary'?0:++num,q0=s.id==='cover'?0:QOF[s.dataset.act]||0;hi++;
+  if(!div&&s.id!=='cover'&&s.id!=='summary'){const t=document.createElement('p');t.className='qtag';t.innerHTML=(q0?`<b>Q${q0}</b>`:'')+s.dataset.act;s.append(t)}
+  const k=$('[data-only]',s)?+s.dataset.steps+1:1,src=s.cloneNode(true);let at=s;
+  for(let j=0;j<k;j++){const q=j?src.cloneNode(true):s;
+    if(k>1)$$('[data-only]',q).forEach(e=>{if(+e.dataset.only!==j)e.remove()});
+    if(j){q.removeAttribute('id');$$('[id]',q).forEach(e=>e.removeAttribute('id'));$('h2',q)?.remove();q.classList.add('cont')}
+    $$('[data-s],[data-only]',q).forEach(e=>e.classList.add('in'));q.classList.add('on');
+    const w=document.createElement('div');w.className='sec';w.dataset.themeIs=q.dataset.themeIs;
+    at.parentNode.insertBefore(w,j?at.nextSibling:at);w.append(document.createElement('canvas'),q);at=w;
+    secs.push({w,s:q,n,hi,div,q0,st:k>1?j:+(s.dataset.steps||0),cv:$('canvas',w),cont:j>0,on:false,vis:false})}});
+
+/* ---------- dots: the functions below work on whichever band use() selects ---------- */
+const N=4700,REAL=4561,rnd=new Float32Array(N*3);
+let T,mode,par,spin,flow=null,live=false,VW=1,VH=1,S=1,OX=0,DPR=1,org={left:0,top:0},stageW=1920;
+let seed=7;const rand=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+for(let i=0;i<N*3;i++)rnd[i]=rand();
+const hexc={};
+function themeColors(el){const cs=getComputedStyle(el),o={};for(const k of['ds','bio','hot','fg','mute','bg']){const v=cs.getPropertyValue('--'+k).trim();o[k]=hexc[v]||(hexc[v]=[1,3,5].map(j=>parseInt(v.substr(j,2),16)/255));}return o}
+const put=(i,x,y,r,c,a=1,ring=0)=>{const o=i*9;T[o]=x;T[o+1]=y;T[o+2]=0;T[o+3]=c[0];T[o+4]=c[1];T[o+5]=c[2];T[o+6]=a;T[o+7]=r;T[o+8]=ring};
+const rectOf=e=>{const r=e.getBoundingClientRect();return{x:r.left-org.left,y:r.top-org.top,w:r.width,h:r.height}};
+const shuffleIdx=n=>{const a=Array.from({length:n},(_,i)=>i);let s=n*31+11;for(let i=n-1;i>0;i--){s=(s*48271)%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const textCache={};
+function sampleText(str,w,h,n){ // returns [{x,y,ch}]
+  const key=[str,w|0,h|0,n,document.fonts?.check?.('900 100px Archivo')].join();if(textCache[key])return textCache[key];
+  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true}),k=700/Math.max(w,h);
+  c.width=Math.max(2,w*k|0);c.height=Math.max(2,h*k|0);
+  let fs=400;const font=s=>`900 ${s}px Archivo,"Helvetica Neue",Arial,sans-serif`;g.font=font(fs);
+  const m=g.measureText(str),tw=m.width,th=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+  fs*=Math.min(c.width*.98/tw,c.height*.96/th);g.font=font(fs);g.textBaseline='alphabetic';
+  const m2=g.measureText(str),bx=(c.width-m2.width)/2,by=c.height/2+(m2.actualBoundingBoxAscent-m2.actualBoundingBoxDescent)/2;
+  g.fillStyle='#000';g.fillText(str,bx,by);
+  const d=g.getImageData(0,0,c.width,c.height).data;
+  const edges=[...str].map((_,i)=>bx+g.measureText(str.slice(0,i+1)).width);
+  const ink=(x,y)=>x>=0&&y>=0&&x<c.width&&y<c.height&&d[((y|0)*c.width+(x|0))*4+3]>127;
+  const pick=(st,ph=0)=>{const o=[];let q=0;for(let y=st*(.5+ph*.07);y<c.height;y+=st*.866,q++)for(let x=st/2+(q&1?st/2:0);x<c.width;x+=st)if(ink(x,y))o.push({x:x/k,y:y/k,px:x,py:y,ch:edges.findIndex(e=>x<e)});return o};
+  let best=null,cell=1;for(let ph=0;ph<10;ph++){let lo=1.5,hi=80;for(let j=0;j<16;j++){const md=(lo+hi)/2;pick(md,ph).length>=n?lo=md:hi=md}const q=pick(lo,ph);if(!best||q.length<best.length){best=q;cell=lo/k}}
+  let o=best,ex=o.length-n;if(ex>0){const st=cell*k,ed=o.filter(p=>[0,1,2,3,4,5].some(a=>!ink(p.px+Math.cos(a*1.0472)*st,p.py+Math.sin(a*1.0472)*st)));const step=Math.max(1,Math.floor(ed.length/ex)),drop=new Set(ed.filter((_,i)=>i%step==0).slice(0,ex));o=o.filter(p=>!drop.has(p)).slice(0,n)}
+  o.cell=cell;return textCache[key]=o;
+}
+
+function formation(sl,st){
+  const C=themeColors(sl),cx=VW/2,cy=VH/2;
+  mode.fill(0);live=false;flow=null;
+  for(let i=0;i<N;i++){ // parked: spread out and invisible
+    const a=rnd[i*3]*6.283,r=(.55+.5*rnd[i*3+1])*Math.max(VW,VH);put(i,cx+Math.cos(a)*r*.7,cy+Math.sin(a)*r*.7,1.5*S+.5,C.mute,0);}
+  let top=N; const take=n=>{top-=n;return Math.max(0,top)};
+
+  const fe=$('[data-flow]',sl);
+  if(fe){const v=((st&&fe.dataset.flow1)||fe.dataset.flow).split(',').map(Number),fr=v.map((x,i)=>(x-(v[i+1]||0))/v[0]),w=fr.map((f,i)=>f*(i+1)),sm=w.reduce((a,b)=>a+b);
+    flow={r:rectOf(fe),v,C};live=true;let i=0;
+    w.forEach((q,k)=>{const n=k==4?N-i:Math.round(q/sm*N);for(let j=0;j<n&&i<N;j++,i++){mode[i]=2;par[i*4]=k}});
+    flowTargets(performance.now()/1000);return;}
+
+  const bars=$$('[data-fill]',sl);
+  if(bars.length){const R=bars.map(b=>({...rectOf(b),c:C[b.dataset.fill||(b.closest('.mute')?'mute':'hot')]})),A=R.reduce((s,r)=>s+r.w*r.h,0);let cell=Math.sqrt(A/(REAL*1.02));
+    for(let tries=0;tries<30;tries++){let n=0;for(const r of R)n+=Math.max(1,Math.round(r.w/cell))*Math.max(1,Math.round(r.h/cell));if(n<=N)break;cell*=1.012}
+    let i=N-1;for(const r of R){const nc=Math.max(1,Math.round(r.w/cell)),nr=Math.max(1,Math.round(r.h/cell));for(let y=0;y<nr;y++)for(let x=0;x<nc&&i>=0;x++)put(i--,r.x+(x+.5)*r.w/nc,r.y+r.h-(y+.5)*r.h/nr,Math.min(r.w/nc,r.h/nr)*.39,r.c)}
+    return;}
+
+  const els=$$('[data-dots]',sl),items=els.map(e=>{const n=+((st&&e.dataset.dots1)||e.dataset.dots);return{e,n,r:rectOf(e),d:e.dataset,gn:+(e.dataset.gn||n)}});
+  // shared cell size within a group
+  const G={};
+  for(const t of items){const{r,d,gn}=t;
+    if(d.mode=='disc')t.cell=Math.min(r.w,r.h)/2*(d.rim?.93:1)/Math.sqrt(gn)*1.0;
+    else if(d.cols)t.cell=Math.min(r.w/+d.cols,r.h/(+d.rows||Math.ceil(gn/+d.cols)));
+    else{let c=Math.sqrt(r.w*r.h/gn);while(Math.floor(r.w/c)*Math.floor(r.h/c)<gn&&c>.5)c*=.985;t.cell=c}
+    if(d.max)t.cell=Math.min(t.cell,+d.max*S/(d.mode=='disc'?.8:.42));
+    if(d.g)G[d.g]=Math.min(G[d.g]??1e9,t.cell);}
+  for(const t of items){const{e,n,r,d}=t,cell=d.g?G[d.g]:t.cell,lit=Math.min(n,+d.lit||0),L=Math.floor(lit),half=lit>L,col=C[d.col||'hot'],off=C[d.off||'mute'],ring=+d.ring||0,disc=d.mode=='disc';
+    const base=take(n),ord=disc?shuffleIdx(n):null,nc=d.cols?+d.cols:Math.max(1,Math.floor(r.w/cell+1e-6));
+    const rowH=d.rows?r.h/+d.rows:cell,rad=disc?cell*.78:Math.min(cell,rowH)*.42;
+    if(disc){const R=cell*Math.sqrt(n);let rim=$('.rim',e);if(d.rim){if(!rim){rim=document.createElement('div');rim.className='rim';e.append(rim)}const RR=(R+Math.max(cell*1.1,9*S))/S;rim.style.cssText=`width:${RR*2}px;height:${RR*2}px;left:${r.w/S/2-RR}px;top:${r.h/S/2-RR}px`}}
+    for(let k=0;k<n;k++){ const i=base+n-1-k; if(i<0)break; // lit dots get the highest indices and draw on top
+      const isLit=k<L,isHalf=half&&k==L;let x,y;
+      const c=isLit||isHalf?col:off,a=isLit?1:isHalf?.5:1,rg=isLit||isHalf||d.solid?0:ring;
+      let rr=rad*(isLit&&d.litr&&!(n<200)?+d.litr:1);
+      if(disc){const q=ord[k],R=cell*Math.sqrt(q+.5),th=q*2.399963;mode[i]=1;live=true;par.set([r.x+r.w/2,r.y+r.h/2,R,th],i*4);x=r.x+r.w/2+R*Math.cos(th);y=r.y+r.h/2+R*Math.sin(th);spin[i]=+d.spin||0}
+      else if(d.align=='bottom'){x=r.x+r.w/2+((k%nc)-(nc-1)/2)*cell;y=r.y+r.h-(Math.floor(k/nc)+.5)*rowH}
+      else{const cc=k%nc,rw=Math.floor(k/nc);x=d.align=='right'?r.x+r.w-(cc+.5)*cell:r.x+(cc+.5)*cell;y=r.y+(rw+.5)*cell;if(d.g=='q'){const rows=Math.ceil(n/nc);y+=(r.h-rows*cell)/2}}
+      if(+d.jit>3){x=r.x+rnd[i*3]*r.w;y=r.y+rnd[i*3+1]*r.h}else if(d.jit){const q=+d.jit*cell;x=Math.min(r.x+r.w,Math.max(r.x,x+(rnd[i*3]-.5)*q*2));y=Math.min(r.y+r.h,Math.max(r.y,y+(rnd[i*3+1]-.5)*q*2))}
+      put(i,x,y,rr,c,a,rg);}
+  }
+  for(const e of $$('[data-text]',sl)){ if(e.dataset.only!=null&&+e.dataset.only!=st)continue;
+    const r=rectOf(e),n=Math.min(top,+e.dataset.tn||REAL),pts=sampleText(e.dataset.text,r.w,r.h,n),cs=e.dataset.cols.split(',');const base=take(pts.length);
+    pts.forEach((p,k)=>{const i=base+k;put(i,r.x+p.x,r.y+p.y,pts.cell*.46,C[cs[Math.min(p.ch<0?cs.length-1:p.ch,cs.length-1)]])});}
+}
+function flowTargets(t){const{r,v,C}=flow,H=v.map(x=>x/v[0]*r.h*.8),mid=r.y+r.h*.42;
+  const sm=x=>x<0?0:x>1?1:x*x*(3-2*x);
+  for(let i=0;i<N;i++){const k=par[i*4],u=rnd[i*3]-.5,sp=.8+.4*rnd[i*3+1];
+    const len=(k+1)/5,q=(t*.055*sp/len+rnd[i*3+2])%1;let x,y,a=1,c=C.mute,s=Math.max(1.5,2.5*S);
+    const run=k==4?1:.86,px=Math.min(q/run,1)*len;
+    const pos=px*5,g=Math.min(4,Math.floor(pos)),fr=pos-g,h=g<4?H[g]+(H[g+1]-H[g])*sm((fr-.72)/.28):H[g];
+    x=r.x+px*r.w;y=mid+u*(k<g?H[k]:h);
+    if(k<4&&px>(k+.72)/5){const e=sm((px*5-k-.72)/.28);y=mid+u*H[k]*(1+.02*e);}
+    if(k<4&&q>run){const f=(q-run)/(1-run);y=mid+u*H[k]+f*f*r.h*.34+f*10;x+=f*r.w*.018;a=1-f}
+    if(k>=g&&g>=2){c=C.fg;s=Math.max(1.6,2.9*S)} if(k==4){c=px>.8?C.hot:px>.4?C.fg:C.mute;if(px>.8)s=Math.max(2,4.2*S)}
+    a*=Math.min(1,q*18)*(k==4?Math.min(1,(1-q)*25):1);
+    const o=i*9;T[o]=x;T[o+1]=y;T[o+2]=0;T[o+3]=c[0];T[o+4]=c[1];T[o+5]=c[2];T[o+6]=a;T[o+7]=s;T[o+8]=0;}
+}
+function liveTargets(t){ if(flow)return flowTargets(t);
+  for(let i=0;i<N;i++)if(mode[i]==1){const o=i*9,j=i*4,a=par[j+3]+(RM?0:t*spin[i]);T[o]=par[j]+par[j+2]*Math.cos(a);T[o+1]=par[j+1]+par[j+2]*Math.sin(a)}}
+
+
+/* ---------- motion: dots drift and dodge the pointer; nothing plays on arrival ---------- */
+const mouse={x:-9999,y:-9999,tx:0,ty:0};
+function use(o){T=o.T;mode=o.mode;par=o.par;spin=o.spin;flow=o.flow;live=o.live;VW=o.vw;VH=o.vh}
+function show(o){ if(o.on)return;o.on=true;o.T=new Float32Array(N*9);o.mode=new Uint8Array(N);o.par=new Float32Array(N*4);o.spin=new Float32Array(N);
+  use(o);org=o.w.getBoundingClientRect();formation(o.s,o.st);o.flow=flow;o.live=live;
+  o.cv.width=VW*DPR|0;o.cv.height=VH*DPR|0;paint(o,performance.now())}
+function shut(o){ if(!o.on)return;o.on=false;o.cv.width=o.cv.height=1;o.T=o.mode=o.par=o.spin=o.flow=null}
+
+/* ---------- renderer: one WebGL surface draws each visible band, then copies it into the band ---------- */
+let gl=null,pp,pb;const U={},glc=document.createElement('canvas');
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
+function prog(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
+function initGL(){
+  gl=glc.getContext('webgl2',{antialias:false,alpha:true,premultipliedAlpha:true});if(!gl)throw Error('no webgl2');
+  pp=prog(`#version 300 es
+  layout(location=0)in vec3 p;layout(location=1)in vec4 c;layout(location=2)in vec2 k;
+  uniform vec2 res,ms,tl;uniform float dpr,t,gw,mo;out vec4 vc;out float vr,vg,vh;
+  void main(){float id=float(gl_VertexID);vec2 q=p.xy;float s=k.x;float ps=1./(1.-clamp(p.z,-1.,.8)*.75);vec2 ct=res*.5;q=ct+(q-ct)*ps+tl*(p.z*60.+sin(id*12.9)*1.2);s*=ps;
+   q+=mo*vec2(sin(t*.9+id*1.7),cos(t*.8+id*2.3))*min(.7,s*.16);
+   vec2 d=q-ms;float f=exp(-dot(d,d)/5200.);q+=mo*normalize(d+.001)*f*min(22.,60./max(s,1.));
+   float hl=min(s*2.,14.)*gw;vh=hl*dpr;vr=s*dpr;vg=k.y;vc=c;
+   gl_Position=vec4(q.x/res.x*2.-1.,1.-q.y/res.y*2.,0,1);gl_PointSize=(s+hl)*2.*dpr+2.;if(c.a<.004)gl_Position=vec4(3,3,0,1);}`,`#version 300 es
+  precision highp float;in vec4 vc;in float vr,vg,vh;uniform float gw;out vec4 o;
+  void main(){float d=length(gl_PointCoord-.5)*(2.*(vr+vh)+2.);float a=smoothstep(vr+.7,vr-.7,d);
+   a*=mix(1.,smoothstep(vr*.66-.8,vr*.66+.8,d),vg);
+   float g=vh>0.?gw*.3*pow(clamp(1.-(d-vr*.6)/(vh+vr*.4),0.,1.),2.)*(1.-vg):0.;
+   a=max(a,g)*vc.a;o=vec4(vc.rgb*a,a);}`);
+  for(const n of['res','ms','tl','dpr','t','gw','mo'])U[n]=gl.getUniformLocation(pp,n);
+  const va=gl.createVertexArray();gl.bindVertexArray(va);pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,N*36,gl.DYNAMIC_DRAW);
+  [[0,3,0],[1,4,12],[2,2,28]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,36,o)});
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+}
+try{initGL()}catch(e){gl=null}
+glc.addEventListener('webglcontextlost',()=>{gl=null});
+const isDark=o=>['dark','blue','pink'].includes(o.w.dataset.themeIs);
+function paint(o,now){ use(o);if(live&&!RM)liveTargets(now/1000);
+  const g=o.cv.getContext('2d');
+  if(!gl)return paint2d(o,g);
+  const w=o.cv.width,h=o.cv.height,r=o.w.getBoundingClientRect();
+  if(glc.width<w||glc.height<h){glc.width=Math.max(w,glc.width);glc.height=Math.max(h,glc.height)}
+  gl.viewport(0,glc.height-h,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bufferSubData(gl.ARRAY_BUFFER,0,T);gl.useProgram(pp);
+  gl.uniform2f(U.res,VW,VH);gl.uniform2f(U.ms,mouse.x-r.left,mouse.y-r.top);gl.uniform2f(U.tl,mouse.tx,mouse.ty);gl.uniform1f(U.dpr,DPR);gl.uniform1f(U.t,now/1000%10000);gl.uniform1f(U.gw,isDark(o)?1:0);gl.uniform1f(U.mo,RM?0:1);gl.drawArrays(gl.POINTS,0,N);
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.drawImage(glc,0,0,w,h,0,0,w,h)}
+function paint2d(o,g){ const B=new Map(),dark=isDark(o);
+  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,VW,VH);
+  for(let i=0;i<N;i++){const k=i*9,a=Math.round(T[k+6]*10)/10;if(a<.05)continue;
+    const ring=T[k+8]>.5,rgba=`rgba(${T[k+3]*255|0},${T[k+4]*255|0},${T[k+5]*255|0},${a})`,key=rgba+(ring?'o':'');let b=B.get(key);
+    if(!b)B.set(key,b={c:rgba,ring,hot:T[k+3]>.98&&T[k+4]<.8,d:[]});
+    b.d.push(T[k],T[k+1],Math.max(.4,T[k+7]))}
+  for(const b of B.values()){const d=b.d,path=m=>{g.beginPath();for(let j=0;j<d.length;j+=3){const r=d[j+2]*m;g.moveTo(d[j]+r,d[j+1]);g.arc(d[j],d[j+1],r,0,6.2832)}};
+    if(b.ring){g.strokeStyle=b.c;g.lineWidth=d[2]*.34;path(.83);g.stroke()}
+    else{g.fillStyle=b.c;if(dark&&b.hot&&d[2]>2.5){g.globalAlpha=.16;path(1.7);g.fill();g.globalAlpha=1}path(1);g.fill()}}}
+let raf=0;
+function tick(now){raf=0;let more=false;for(const o of secs)if(o.on&&o.vis&&!RM){paint(o,now);more=true}if(more)wake()}
+const wake=()=>{raf||=requestAnimationFrame(tick)};
+
+/* ---------- layout ---------- */
+const innerW=s=>{const c=getComputedStyle(s);return s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)};
+function fitLines(s){$$('h1,h2',s).forEach(h=>{h.style.fontSize='';s.classList.add('measure');const max=h.parentElement===s||h.parentElement.clientWidth<stageW*.45?innerW(s):Math.min(innerW(s),h.parentElement.clientWidth);const w=Math.max(...$$('.l',h).map(l=>l.offsetWidth)),f=parseFloat(getComputedStyle(h).fontSize);if(w>max)h.style.fontSize=f*max/w*.995+'px';s.classList.remove('measure')})}
+
+let lastW=0,cur=0;
+function layout(force){ const w=document.documentElement.clientWidth;if(w===lastW&&!force)return;
+  const a=secs[cur].w,rel=lastW?a.getBoundingClientRect().top/a.offsetHeight:null;lastW=w;
+  const tall=w<1000;document.body.classList.toggle('tall',tall);DPR=Math.min(2,devicePixelRatio||1);
+  const W=tall?900:1920;stageW=W;S=tall?w/W:Math.min(w/W,1);OX=(w-W*S)/2;
+  for(const o of secs){shut(o);const H=tall?(o.cont||o.div?1250:o.s.id==='summary'?1680:1600):(o.cont||o.div?820:1080);o.vw=w;o.vh=H*S;o.w.style.height=o.vh+'px';
+    o.s.style.width=W+'px';o.s.style.height=H+'px';o.s.style.transform=`translate(${OX}px,0) scale(${S})`;fitLines(o.s)}
+  if(rel!=null)scrollTo(0,a.offsetTop-rel*a.offsetHeight);
+  scan()}
+function scan(){const h=innerHeight;let c=0;
+  secs.forEach((o,i)=>{const r=o.w.getBoundingClientRect();if(r.top<=h*.5)c=i;o.vis=r.bottom>0&&r.top<h;(r.bottom>-h&&r.top<h*2)?show(o):shut(o);});
+  cur=c;document.body.dataset.themeIs=secs[c].w.dataset.themeIs;$('#pos').textContent=secs[c].div?`Question ${secs[c].div}`:!secs[c].n?'Summary':(secs[c].q0?`Q${secs[c].q0}, `:'')+`${secs[c].n} / 29`;
+  const m=document.documentElement.scrollHeight-h;$('#prog').style.width=(m>0?Math.min(1,scrollY/m)*100:0)+'%';wake()}
+let sq=false;const rescan=()=>{if(sq){sq=false;scan()}};
+addEventListener('scroll',()=>{$('#tip').hidden=true;if(!sq){sq=true;requestAnimationFrame(rescan);setTimeout(rescan,120)}},{passive:true});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();scan()},80)});
+
+/* ---------- contents and tooltips ---------- */
+const idx=$('#index'),heads=secs.filter(o=>!o.cont),toggle=f=>{idx.hidden=f;$('#bIdx').setAttribute('aria-expanded',!f);f?$('#bIdx').focus({preventScroll:true}):$(`[data-go="${secs[cur].hi}"]`,idx).focus()};
+{ const acts={};heads.forEach((o,i)=>(acts[o.s.id==='cover'?'Cover':(o.q0?`Question ${o.q0}: `:'')+o.s.dataset.act]??=[]).push([o,i]));
+  $('#idx').innerHTML='<button class="x" id="bClose">Close</button>'+Object.entries(acts).map(([a,l])=>`<div><h3>${a}</h3>${l.map(([o,i])=>`<button data-go="${i}"><span>${o.n||(o.div?'Q'+o.div:'')}</span>${o.div?'Question and answer':o.s.dataset.t}</button>`).join('')}</div>`).join(''); }
+idx.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){toggle(true);heads[+b.dataset.go].w.scrollIntoView()}else if(e.target.closest('#bClose'))toggle(true)});
+$('#bIdx').onclick=()=>toggle(!idx.hidden);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!idx.hidden)toggle(true)});
+const point=(x,y)=>{mouse.x=x;mouse.y=y;mouse.tx=x/innerWidth-.5;mouse.ty=y/innerHeight-.5},away=()=>{mouse.x=mouse.y=-9999};
+document.documentElement.addEventListener('mouseleave',away);
+for(const n of['touchstart','touchmove'])addEventListener(n,e=>point(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+for(const n of['touchend','touchcancel'])addEventListener(n,away,{passive:true});
+addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;point(e.clientX,e.clientY);const t=e.target.closest?.('[data-tip]'),b=$('#tip');if(t){b.textContent=t.dataset.tip.replace(/\\n/g,'\n');b.hidden=false;b.style.left=Math.min(innerWidth-b.offsetWidth-8,e.clientX+16)+'px';b.style.top=Math.max(8,e.clientY-b.offsetHeight-12)+'px'}else b.hidden=true});
+const toHash=()=>heads.find(o=>'#'+o.s.id===location.hash)?.w.scrollIntoView();
+addEventListener('hashchange',toHash);
+layout();toHash();
+document.fonts?.load&&Promise.all([document.fonts.load('900 100px Archivo'),document.fonts.load('800 90px Archivo'),document.fonts.load('400 30px "STIX Two Text"')]).then(()=>layout(true)).catch(()=>{});
+})();
+</script>
+</body></html>
