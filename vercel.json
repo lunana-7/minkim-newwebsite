@@ -2,5 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
   "buildCommand": "astro build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/name-check",
+      "destination": "/name-check/index.html"
+    },
+    {
+      "source": "/name-check/talk",
+      "destination": "/name-check/talk/index.html"
+    }
+  ]
 }
