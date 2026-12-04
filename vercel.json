@@ -5,12 +5,24 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/name-check",
-      "destination": "/name-check/index.html"
+      "source": "/contextlens",
+      "destination": "/contextlens/index.html"
     },
     {
-      "source": "/name-check/talk",
-      "destination": "/name-check/talk/index.html"
+      "source": "/contextlens/talk",
+      "destination": "/contextlens/talk/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/name-check",
+      "destination": "/contextlens",
+      "permanent": true
+    },
+    {
+      "source": "/name-check/:path*",
+      "destination": "/contextlens/:path*",
+      "permanent": true
     }
   ]
 }
