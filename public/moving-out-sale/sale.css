@@ -5,4 +5,4 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 
 #name-memory-note{font-size:.78rem;margin-top:-8px;color:#806e72}
 
-.previous-price{color:#8f7c80;font-weight:400;text-decoration:line-through;text-decoration-thickness:1.5px;margin-right:5px}.sale-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}.reserved-badge{display:inline-block;margin:0 0 5px;padding:2px 8px;border-radius:999px;background:#f3e5df;color:#884253;font-size:.76rem;font-weight:700;letter-spacing:.01em}
+.previous-price{color:#8f7c80;font-weight:400;text-decoration:line-through;text-decoration-thickness:1.5px;margin-right:5px}.sale-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}.reserved-badge{display:inline-block;margin:2px 0 7px;padding:5px 11px;border:1px solid #b71c1c;border-radius:7px;background:#c62828;color:#fff;font-size:.9rem;font-weight:800;letter-spacing:.02em;box-shadow:0 1px 3px #34282922}.wish-button.is-reserved,.wish-button.is-reserved:hover{background:#c62828;color:#fff;border-color:#c62828;opacity:1;cursor:not-allowed;font-weight:750}

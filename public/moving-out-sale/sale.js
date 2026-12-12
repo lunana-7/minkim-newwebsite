@@ -77,7 +77,7 @@
     $('open-request').textContent = !selected.size && receipt ? t.done : t.apply;
     document.querySelectorAll('[data-wish]').forEach(b => {
       const id = b.dataset.wish, on = selected.has(id), reserved = reservedIds.has(id);
-      b.setAttribute('aria-pressed', String(on)); b.disabled = busy || !availabilityReady || reserved;
+      b.setAttribute('aria-pressed', String(on)); b.disabled = busy || !availabilityReady || reserved; b.classList.toggle('is-reserved', reserved);
       b.textContent = reserved ? t.reserved : on ? t.saved : t.save;
       const article = b.closest('article'), heading = article?.querySelector('h2');
       if (heading) {
