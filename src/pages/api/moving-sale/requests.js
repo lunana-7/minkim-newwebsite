@@ -10,6 +10,11 @@ export async function POST({request,cookies}){
  if(Number(request.headers.get('content-length')||0)>16000)return reply({error:'신청 내용이 너무 깁니다.'},413);
  let input;try{const raw=await request.text();if(raw.length>16000)return reply({error:'신청 내용이 너무 깁니다.'},413);input=JSON.parse(raw)}catch{return reply({error:'신청 내용을 확인해주세요.'},400)}
  let entry;try{entry=validateRequest(input)}catch(e){return reply({error:e.message},400)}
+ try{
+  const reserved=new Set((await allRequests()).filter(r=>r.status==='confirmed'||r.status==='picked-up').flatMap(r=>r.items.map(i=>i.id)));
+  const unavailable=entry.items.map(i=>i.id).filter(id=>reserved.has(id));
+  if(unavailable.length)return reply({error:'이미 예약된 상품이 포함되어 있습니다.',reserved:unavailable},409);
+ }catch(e){console.error('Sale availability validation failed',e.name);return reply({error:'예약 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.'},503)}
  if(recent.size>10000)recent.clear();recent.set(ip,{at:Date.now(),count:previous&&Date.now()-previous.at<60000?previous.count+1:1});
  try{const id=await createRequest(entry);return reply({ok:true,id},201)}catch(e){console.error('Sale request storage failed',e.name);return reply({error:'신청이 저장되지 않았습니다. 잠시 후 다시 시도해주세요.'},503)}
 }

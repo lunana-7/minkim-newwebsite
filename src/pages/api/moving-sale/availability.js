@@ -1,0 +1,20 @@
+import { allRequests } from '../../../lib/moving-sale.js';
+
+export const prerender = false;
+
+const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
+const reply = (body, status = 200) => Response.json(body, { status, headers });
+
+export async function GET() {
+  try {
+    const reserved = new Set();
+    for (const request of await allRequests()) {
+      if (request.status !== 'confirmed' && request.status !== 'picked-up') continue;
+      for (const item of request.items) reserved.add(item.id);
+    }
+    return reply({ reserved: [...reserved] });
+  } catch (error) {
+    console.error('Sale availability lookup failed', error.name);
+    return reply({ error: '예약 상태를 불러오지 못했습니다.' }, 503);
+  }
+}

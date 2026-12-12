@@ -5,4 +5,4 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 
 #name-memory-note{font-size:.78rem;margin-top:-8px;color:#806e72}
 
-.previous-price{color:#8f7c80;font-weight:400;text-decoration:line-through;text-decoration-thickness:1.5px;margin-right:5px}.sale-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}
+.previous-price{color:#8f7c80;font-weight:400;text-decoration:line-through;text-decoration-thickness:1.5px;margin-right:5px}.sale-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}.reserved-badge{display:inline-block;margin:0 0 5px;padding:2px 8px;border-radius:999px;background:#f3e5df;color:#884253;font-size:.76rem;font-weight:700;letter-spacing:.01em}
