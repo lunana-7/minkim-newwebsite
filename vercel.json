@@ -11,6 +11,10 @@
     {
       "source": "/contextlens/talk",
       "destination": "/contextlens/talk/index.html"
+    },
+    {
+      "source": "/moving-out-sale/en",
+      "destination": "/moving-out-sale/en/index.html"
     }
   ],
   "redirects": [
