@@ -23,7 +23,7 @@
   }
   document.querySelectorAll('[data-wish]').forEach(b=>b.onclick=()=>{if(busy)return;selected.has(b.dataset.wish)?selected.delete(b.dataset.wish):selected.add(b.dataset.wish);save();render()});
   function open(){render();showStage(!selected.size&&!!receipt);dialog.showModal()}
-  $('open-request').onclick=open;$('header-request').onclick=open;
+  $('open-request').onclick=open;
   $('close-request').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   $('new-request').onclick=()=>{dialog.close()};
   $('copy-message').onclick=async()=>{try{await navigator.clipboard.writeText($('kakao-message').value);$('copy-status').textContent='복사했습니다. 아래 카카오톡을 열고 붙여넣어 보내주세요.'}catch{$('kakao-message').focus();$('kakao-message').select();$('copy-status').textContent='위 메시지를 선택했습니다. 복사한 뒤 카카오톡에 붙여넣어주세요.'}};
