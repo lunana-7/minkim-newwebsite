@@ -21,7 +21,7 @@ article{border-radius:7px}.description{padding:6px 8px}img{height:220px;aspect-r
 <ol class="request-steps" aria-label="구매 신청 순서"><li id="step-details" class="current" aria-current="step"><span>1</span>상품·이름 확인</li><li id="step-submit"><span>2</span>신청 접수</li><li id="step-contact"><span>3</span>카카오톡 연락</li></ol>
 <p class="pickup-reminder">픽업: 12월 13일 (일) 오후 3–4시 (CST) · 장소 개별 안내</p>
 <section id="request-entry"><h3>1. 원하는 상품과 이름을 확인해주세요</h3><div id="selected-items"></div><form id="sale-form">
-<label>본인 이름 <input name="name" autocomplete="name" required maxlength="80" placeholder="본인 이름을 입력해주세요"></label>
+<label>본인 이름 <input name="name" autocomplete="name" required maxlength="80" placeholder="본인 이름을 입력해주세요" aria-describedby="name-memory-note"></label><p id="name-memory-note">이 브라우저에 이름이 저장되어 다음 신청 때 자동 입력됩니다. 언제든 수정할 수 있습니다.</p>
 <div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <div class="next-step-note"><strong>본인 이름을 입력해주세요.</strong><p>이름과 찜한 상품만 접수합니다. <b>신청 후 카카오톡으로 이름과 상품을 알려주셔야 예약이 확정됩니다.</b></p></div>
 <button id="submit-request" type="submit">2. 구매 관심 신청 접수하기 →</button><p id="request-message" role="status" aria-live="polite"></p></form></section>

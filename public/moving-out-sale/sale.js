@@ -1,11 +1,17 @@
 (async () => {
-  const key='moving-out-sale:wishlist:v1', pendingKey='moving-out-sale:pending:v1',receiptKey='moving-out-sale:receipt:v1';
+  const key='moving-out-sale:wishlist:v1', pendingKey='moving-out-sale:pending:v1',receiptKey='moving-out-sale:receipt:v1',nameKey='moving-out-sale:name:v1';
   const $=id=>document.getElementById(id), dialog=$('request-dialog'), form=$('sale-form');
   const items=await fetch('/moving-out-sale/catalog.json').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>null);
   if(!items){$('wish-count').textContent='목록을 불러오지 못했습니다. 새로고침해주세요.';return;}
   const catalog=new Map(items.map(x=>[x.id,x]));let selected=new Set(), busy=false,receipt=null;
   try{selected=new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(id=>catalog.has(id)))}catch{}
   try{const saved=JSON.parse(sessionStorage.getItem(receiptKey)||'null');if(saved&&typeof saved.id==='string'&&typeof saved.name==='string'&&Array.isArray(saved.titles))receipt=saved}catch{}
+  const nameInput=form.elements.namedItem('name');
+  function restoreName(){try{const saved=localStorage.getItem(nameKey);if(saved!==null)nameInput.value=saved.slice(0,80);else if(receipt?.name)nameInput.value=receipt.name.slice(0,80)}catch{}}
+  function rememberName(){try{localStorage.setItem(nameKey,nameInput.value.slice(0,80))}catch{}}
+  restoreName();
+  nameInput.addEventListener('input',rememberName);
+  nameInput.addEventListener('change',rememberName);
   const save=()=>{try{localStorage.setItem(key,JSON.stringify([...selected]));localStorage.removeItem(pendingKey)}catch{}};
   function showStage(done){
     $('request-entry').hidden=done;$('request-success').hidden=!done;
@@ -30,6 +36,7 @@
   form.onsubmit=async e=>{
     e.preventDefault();if(busy||!selected.size||!form.reportValidity())return;
     busy=true;render();$('request-message').textContent='신청을 저장하고 있습니다…';$('request-message').className='';
+    rememberName();
     const data=new FormData(form);const payload={name:data.get('name'),website:data.get('website'),items:[...selected]};
     const signature=JSON.stringify(payload);let requestId=crypto.randomUUID();
     try{const pending=JSON.parse(localStorage.getItem(pendingKey)||'null');if(pending?.signature===signature)requestId=pending.requestId;localStorage.setItem(pendingKey,JSON.stringify({signature,requestId}))}catch{}
@@ -38,7 +45,7 @@
       const result=await response.json();if(!response.ok)throw Error(result.error||'신청을 저장하지 못했습니다.');
       receipt={id:result.id,name:String(payload.name).trim(),titles:payload.items.map(id=>catalog.get(id).title)};
       try{sessionStorage.setItem(receiptKey,JSON.stringify(receipt))}catch{}
-      selected.clear();save();form.reset();$('request-message').textContent='';$('copy-status').textContent='';showStage(true);$('success-heading').focus();dialog.scrollTop=0;
+      selected.clear();save();form.reset();restoreName();$('request-message').textContent='';$('copy-status').textContent='';showStage(true);$('success-heading').focus();dialog.scrollTop=0;
     }catch(error){$('request-message').className='error';$('request-message').textContent=error.message+' 내용을 유지했으니 다시 시도해주세요.'}
     finally{busy=false;render()}
   };
