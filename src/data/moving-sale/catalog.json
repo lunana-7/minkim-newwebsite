@@ -323,7 +323,8 @@
     "id": "44",
     "title": "44번 · Solana 블랙 맨투맨",
     "category": "의류",
-    "price": "$7"
+    "price": "$3",
+    "previousPrice": "$7"
   },
   {
     "id": "34",
@@ -335,7 +336,8 @@
     "id": "39",
     "title": "39번 · Microsoft 365 Copilot 화이트 맨투맨",
     "category": "의류",
-    "price": "$6"
+    "price": "$3",
+    "previousPrice": "$6"
   },
   {
     "id": "02",
