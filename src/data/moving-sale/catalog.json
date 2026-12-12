@@ -645,49 +645,57 @@
     "id": "86",
     "title": "86번 · Grammar in Use Intermediate",
     "category": "도서·문구",
-    "price": "$8"
+    "price": "$4",
+    "previousPrice": "$8"
   },
   {
     "id": "16",
     "title": "16번 · 미니어처 3D 스티커북",
     "category": "도서·문구",
-    "price": "$5"
+    "price": "$3",
+    "previousPrice": "$5"
   },
   {
     "id": "87",
     "title": "87번 · 한 권으로 끝내는 DELE B1",
     "category": "도서·문구",
-    "price": "$5"
+    "price": "$4",
+    "previousPrice": "$5"
   },
   {
     "id": "89",
     "title": "89번 · The 48 Laws of Power",
     "category": "도서·문구",
-    "price": "$5"
+    "price": "$3",
+    "previousPrice": "$5"
   },
   {
     "id": "91",
     "title": "91번 · 지능의 기원",
     "category": "도서·문구",
-    "price": "$5"
+    "price": "$4",
+    "previousPrice": "$5"
   },
   {
     "id": "92",
     "title": "92번 · 뉴욕주민의 진짜 미국식 주식투자",
     "category": "도서·문구",
-    "price": "$5"
+    "price": "$4",
+    "previousPrice": "$5"
   },
   {
     "id": "88",
     "title": "88번 · How To Invest",
     "category": "도서·문구",
-    "price": "$4"
+    "price": "$3",
+    "previousPrice": "$4"
   },
   {
     "id": "90",
     "title": "90번 · Beyond Order",
     "category": "도서·문구",
-    "price": "$4"
+    "price": "$3",
+    "previousPrice": "$4"
   },
   {
     "id": "93",
