@@ -9,13 +9,15 @@
     "id": "68",
     "title": "68번 · 삼성 32인치 CR50 커브드 Full HD 모니터",
     "category": "전자기기·가전",
-    "price": "$130"
+    "price": "$110",
+    "previousPrice": "$130"
   },
   {
     "id": "104",
     "title": "104번 · Ring 카메라",
     "category": "전자기기·가전",
-    "price": "$20"
+    "price": "$19",
+    "previousPrice": "$20"
   },
   {
     "id": "98",
@@ -27,7 +29,8 @@
     "id": "10",
     "title": "10번 · Logitech M240 마우스",
     "category": "전자기기·가전",
-    "price": "$10"
+    "price": "$5",
+    "previousPrice": "$10"
   },
   {
     "id": "71",
@@ -39,7 +42,8 @@
     "id": "111",
     "title": "111번 · connecting USB-C 멀티 허브",
     "category": "전자기기·가전",
-    "price": "$8"
+    "price": "$5",
+    "previousPrice": "$8"
   },
   {
     "id": "14",
@@ -57,19 +61,22 @@
     "id": "12",
     "title": "12번 · 여행용 멀티 플러그 어댑터",
     "category": "전자기기·가전",
-    "price": "$4"
+    "price": "$2",
+    "previousPrice": "$4"
   },
   {
     "id": "96",
     "title": "96번 · Mini DisplayPort 변환 어댑터",
     "category": "전자기기·가전",
-    "price": "$3"
+    "price": "$1",
+    "previousPrice": "$3"
   },
   {
     "id": "97",
     "title": "97번 · 여행용 유니버설 어댑터",
     "category": "전자기기·가전",
-    "price": "$3"
+    "price": "$2",
+    "previousPrice": "$3"
   },
   {
     "id": "105",
@@ -87,7 +94,7 @@
     "id": "102",
     "title": "102번 · 미니 서라운드 스피커 2개",
     "category": "전자기기·가전",
-    "price": "개당 $2"
+    "price": "$2"
   },
   {
     "id": "103",
@@ -135,7 +142,8 @@
     "id": "94",
     "title": "94번 · 3단 플라스틱 서랍장",
     "category": "가구·수납",
-    "price": "개당 $8"
+    "price": "$6",
+    "previousPrice": "$8"
   },
   {
     "id": "26",
@@ -639,7 +647,8 @@
     "id": "15",
     "title": "15번 · 시트 마스크팩 모음",
     "category": "뷰티",
-    "price": "장당 $1"
+    "price": "장당 $0.50",
+    "previousPrice": "장당 $1"
   },
   {
     "id": "86",
