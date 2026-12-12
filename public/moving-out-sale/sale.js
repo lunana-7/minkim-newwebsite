@@ -2,17 +2,17 @@
   const en = document.documentElement.lang === 'en';
   const t = en ? {
     count: n => `${n} saved item${n === 1 ? '' : 's'}`,
-    apply: 'Saved items · Request', done: 'Request received · Message on KakaoTalk',
+    apply: 'Saved items · Request', done: 'Request received · Message on WhatsApp',
     save: '♡ Save', saved: '♥ Saved', remove: 'Remove', removeLabel: 'Remove saved item: ',
     empty: 'No saved items yet. Select “♡ Save” on any item to add it here.',
     sending: 'Submitting request…', submit: '2. Submit request →',
     loading: 'Could not load items. Please refresh the page.',
     receipt: id => `Request number: ${id.slice(0, 8)}`,
-    kakao: r => `Hello! I submitted a purchase request.\nName: ${r.name}\nItems: ${r.titles.join(', ')}\nRequest number: ${r.id.slice(0, 8)}\nPlease confirm my pickup for Sunday, December 13, 3–4 PM (CST).`,
-    copied: 'Copied. Open KakaoTalk below and paste the message to send it.',
-    selected: 'The message is selected. Copy it, then paste it into KakaoTalk.',
+    contactMessage: r => `Hello! I submitted a purchase request.\nName: ${r.name}\nItems: ${r.titles.join(', ')}\nRequest number: ${r.id.slice(0, 8)}\nPlease confirm my pickup for Sunday, December 13, 3–4 PM (CST).`,
+    copied: 'Copied. Open WhatsApp below and paste the message to send it.',
+    selected: 'The message is selected. Copy it, then paste it into WhatsApp.',
     saving: 'Saving your request…', error: 'Could not save your request. Your information is still here. Please try again.',
-    confirmed: 'Request received', contact: 'Your pickup is not confirmed yet. Message us on KakaoTalk to confirm.',
+    confirmed: 'Request received', contact: 'Your pickup is not confirmed yet. Message us on WhatsApp to confirm.',
     reserved: 'Reserved', availabilityError: 'Could not check reservation status. Please try again.',
     releasedNotice: 'A reserved item was removed from your saved list.',
     step: '3. Submit your name and selected items through KakaoTalk to confirm your reservation.'
@@ -23,7 +23,7 @@
     sending: '신청을 접수하고 있습니다…', submit: '2. 구매 관심 신청 접수하기 →',
     loading: '목록을 불러오지 못했습니다. 새로고침해주세요.',
     receipt: id => `접수번호: ${id.slice(0, 8)}`,
-    kakao: r => `안녕하세요! 구매 관심 신청했습니다.\n이름: ${r.name}\n희망 상품: ${r.titles.join(', ')}\n접수번호: ${r.id.slice(0, 8)}\n12월 13일 (일) 오후 3–4시 픽업 및 예약 확정 부탁드립니다.`,
+    contactMessage: r => `안녕하세요! 구매 관심 신청했습니다.\n이름: ${r.name}\n희망 상품: ${r.titles.join(', ')}\n접수번호: ${r.id.slice(0, 8)}\n12월 13일 (일) 오후 3–4시 픽업 및 예약 확정 부탁드립니다.`,
     copied: '복사했습니다. 아래 카카오톡을 열고 붙여넣어 보내주세요.',
     selected: '위 메시지를 선택했습니다. 복사한 뒤 카카오톡에 붙여넣어주세요.',
     saving: '신청을 저장하고 있습니다…', error: '신청을 저장하지 못했습니다. 내용을 유지했으니 다시 시도해주세요.',
@@ -70,7 +70,7 @@
       const el = $(id); el.classList.toggle('current', active); el.classList.toggle('complete', complete);
       if (active) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
     }
-    if (done && receipt) { $('receipt-number').textContent = t.receipt(receipt.id); $('kakao-message').value = t.kakao(receipt); }
+    if (done && receipt) { $('receipt-number').textContent = t.receipt(receipt.id); $('kakao-message').value = t.contactMessage(receipt); }
   }
   function render() {
     $('wish-count').textContent = availabilityNotice || t.count(selected.size);
