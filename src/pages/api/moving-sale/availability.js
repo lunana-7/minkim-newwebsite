@@ -8,7 +8,7 @@ const reply = (body, status = 200) => Response.json(body, { status, headers });
 export async function GET() {
   try {
     const reserved = new Set();
-    for (const request of await allRequests()) {
+    for (const request of await allRequests({fresh:false})) {
       if (request.status !== 'confirmed' && request.status !== 'picked-up') continue;
       for (const item of request.items) reserved.add(item.id);
     }

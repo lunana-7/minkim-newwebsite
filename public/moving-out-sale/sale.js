@@ -125,6 +125,6 @@
     finally { busy = false; render(); }
   };
   await refreshAvailability();
-  window.setInterval(refreshAvailability, 15000);
+  window.setInterval(() => { if (!document.hidden) refreshAvailability(); }, 60000);
   window.addEventListener('focus', refreshAvailability);
 })();

@@ -21,15 +21,25 @@ export async function readRequest(id){try{const result=await get(path(id),{acces
 export async function createRequest(entry){
  try{await put(path(entry.id),JSON.stringify(entry),{access:'private',addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0});}
  catch(error){const existing=await readRequest(entry.id);if(!existing||digest(existing.entry)!==digest(entry))throw error;}
+ clearRequestCache();
  return entry.id;
 }
-export async function allRequests(){
+let requestCache = null, requestCacheUntil = 0, requestRead = null;
+function clearRequestCache(){requestCache=null;requestCacheUntil=0}
+export async function allRequests({fresh=true}={}){
+ if(fresh)return loadAllRequests();
+ if(requestCache&&Date.now()<requestCacheUntil)return requestCache;
+ if(requestRead)return requestRead;
+ requestRead=loadAllRequests().then(entries=>{requestCache=entries;requestCacheUntil=Date.now()+60000;return entries}).finally(()=>{requestRead=null});
+ return requestRead;
+}
+async function loadAllRequests(){
  const blobs=[];let cursor;
  do{const page=await list({prefix:'moving-sale/requests/',limit:1000,cursor});blobs.push(...page.blobs);cursor=page.hasMore?page.cursor:undefined}while(cursor);
  const results=[];
  for(let i=0;i<blobs.length;i+=12){const batch=await Promise.all(blobs.slice(i,i+12).map(async b=>{const id=b.pathname.split('/').pop().replace('.json','');return (await readRequest(id))?.entry}));results.push(...batch.filter(Boolean))}
  return results.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
 }
-export async function updateRequest(id,status){const found=await readRequest(id);if(!found)return false;await put(path(id),JSON.stringify({...found.entry,status,updatedAt:new Date().toISOString()}),{access:'private',addRandomSuffix:false,contentType:'application/json',ifMatch:found.etag,cacheControlMaxAge:0});return true}
+export async function updateRequest(id,status){const found=await readRequest(id);if(!found)return false;await put(path(id),JSON.stringify({...found.entry,status,updatedAt:new Date().toISOString()}),{access:'private',addRandomSuffix:false,contentType:'application/json',ifMatch:found.etag,cacheControlMaxAge:0});clearRequestCache();return true}
 
-export async function deleteRequest(id){await del(path(id));}
+export async function deleteRequest(id){await del(path(id));clearRequestCache();}
