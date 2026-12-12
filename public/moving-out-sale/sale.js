@@ -91,7 +91,7 @@
     for (const id of selected) {
       const item = catalog.get(id), row = document.createElement('div'), text = document.createElement('span'), price = document.createElement('small'), button = document.createElement('button');
       row.className = 'selected-row'; text.textContent = item.title; price.textContent = item.price;
-      if (item.previousPrice) { const before = Number(item.previousPrice.match(/\$(\d+(?:\.\d+)?)/)?.[1]), now = Number(item.price.match(/\$(\d+(?:\.\d+)?)/)?.[1]); if (before > now) { const previous = document.createElement('del'); previous.className = 'previous-price'; previous.textContent = item.previousPrice; previous.setAttribute('aria-label', en ? 'Previous price' : '이전 판매가'); price.prepend(previous, document.createTextNode(' → ')); } }
+      if (item.previousPrice) { const before = Number(item.previousPrice.match(/\$(\d+(?:\.\d+)?)/)?.[1]), now = Number(item.price.match(/\$(\d+(?:\.\d+)?)/)?.[1]); if (before > now) { const previous = document.createElement('del'); previous.className = 'previous-price'; previous.textContent = item.previousPrice; previous.setAttribute('aria-label', en ? 'Original price' : '원가'); price.prepend(previous, document.createTextNode(' → ')); } }
       text.append(price); button.type = 'button'; button.textContent = t.remove; button.setAttribute('aria-label', t.removeLabel + item.title); button.disabled = busy;
       button.onclick = () => { selected.delete(id); save(); render(); }; row.append(text, button); $('selected-items').append(row);
     }
