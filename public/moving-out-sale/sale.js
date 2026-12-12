@@ -2,17 +2,17 @@
   const en = document.documentElement.lang === 'en';
   const t = en ? {
     count: n => `${n} saved item${n === 1 ? '' : 's'}`,
-    apply: 'Saved items · Request', done: 'Request received · Message on WhatsApp',
+    apply: 'Saved items · Request', done: 'Request received · DM @minkxyz on Instagram',
     save: '♡ Save', saved: '♥ Saved', remove: 'Remove', removeLabel: 'Remove saved item: ',
     empty: 'No saved items yet. Select “♡ Save” on any item to add it here.',
     sending: 'Submitting request…', submit: '2. Submit request →',
     loading: 'Could not load items. Please refresh the page.',
     receipt: id => `Request number: ${id.slice(0, 8)}`,
     contactMessage: r => `Hello! I submitted a purchase request.\nName: ${r.name}\nItems: ${r.titles.join(', ')}\nRequest number: ${r.id.slice(0, 8)}\nPlease confirm my pickup for Sunday, December 13, 3–4 PM (CST).`,
-    copied: 'Copied. Open WhatsApp below and paste the message to send it.',
-    selected: 'The message is selected. Copy it, then paste it into WhatsApp.',
+    copied: 'Copied. Open Instagram below and paste the message to send it.',
+    selected: 'The message is selected. Copy it, then paste it into Instagram.',
     saving: 'Saving your request…', error: 'Could not save your request. Your information is still here. Please try again.',
-    confirmed: 'Request received', contact: 'Your pickup is not confirmed yet. Message us on WhatsApp to confirm.',
+    confirmed: 'Request received', contact: 'Your pickup is not confirmed yet. DM @minkxyz on Instagram to confirm.',
     reserved: 'Reserved', availabilityError: 'Could not check reservation status. Please try again.',
     releasedNotice: 'A reserved item was removed from your saved list.',
     step: '3. Submit your name and selected items through KakaoTalk to confirm your reservation.'
