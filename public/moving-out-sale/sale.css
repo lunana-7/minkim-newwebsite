@@ -12,3 +12,5 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .flat-lay-photo img{aspect-ratio:3/4;object-fit:contain}
 
 .item-size{font-size:.82rem;color:#71555b;margin:6px 0}
+
+.product-photo img{aspect-ratio:3/4;object-fit:contain}
