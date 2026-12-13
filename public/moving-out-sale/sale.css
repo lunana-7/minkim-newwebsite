@@ -10,3 +10,5 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .try-on-photo figcaption{font-size:.68rem;background:#fffc;color:#66585b;max-width:calc(100% - 10px)}.actual-photos summary{font-size:.82rem;margin-top:12px;cursor:pointer}.actual-photos .extras img{width:100%;height:auto;max-height:none;object-fit:contain}
 
 .flat-lay-photo img{aspect-ratio:3/4;object-fit:contain}
+
+.item-size{font-size:.82rem;color:#71555b;margin:6px 0}
