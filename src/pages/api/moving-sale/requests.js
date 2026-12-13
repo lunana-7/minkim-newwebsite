@@ -27,7 +27,7 @@ export async function PATCH({request}){
  if(!sameOrigin(request))return reply({error:'관리 페이지에서 변경해주세요.'},403);
  let data;try{const raw=await request.text();if(raw.length>512)return reply({error:'잘못된 요청입니다.'},400);data=JSON.parse(raw)}catch{return reply({error:'잘못된 요청입니다.'},400)}
  if(!validId(data.id)||!statuses.includes(data.status))return reply({error:'상태를 확인해주세요.'},400);
- try{if(!await updateRequest(data.id,data.status))return reply({error:'신청을 찾지 못했습니다.'},404);return reply({ok:true})}catch{return reply({error:'상태 저장에 실패했습니다. 새로고침 후 다시 시도해주세요.'},409)}
+ try{if(!await updateRequest(data.id,data.status))return reply({error:'신청을 찾지 못했습니다.'},404);return reply({ok:true})}catch(error){console.error('Sale status update failed',error.name,String(error.message).replace(/vercel_blob_rw_[A-Za-z0-9_]+/g,'[redacted]').slice(0,300));return reply({error:'상태 저장에 실패했습니다. 새로고침 후 다시 시도해주세요.'},409)}
 }
 
 export async function DELETE({request}){
