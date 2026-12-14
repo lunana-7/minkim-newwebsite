@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { get, head, list, put, del, BlobNotFoundError } from '@vercel/blob';
 import catalog from '../data/moving-sale/catalog.json' with { type: 'json' };
 export const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow',Vary:'Cookie'};
+// Multiple units remain available despite existing reservations.
+export const remainingStockIds=new Set(['15']);
 export const statuses=['new','contacted','confirmed','picked-up','cancelled'];
 export const products=new Map(catalog.map(p=>[p.id,p]));
 export const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);

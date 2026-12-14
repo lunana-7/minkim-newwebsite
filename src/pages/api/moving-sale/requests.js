@@ -1,4 +1,4 @@
-import { headers, sameOrigin, validateRequest, createRequest, allRequests, updateRequest, validId, statuses, deleteRequest } from '../../../lib/moving-sale.js';
+import { headers, remainingStockIds, sameOrigin, validateRequest, createRequest, allRequests, updateRequest, validId, statuses, deleteRequest } from '../../../lib/moving-sale.js';
 import { hasProjectAccess } from '../../../lib/project-access.js';
 export const prerender=false;
 const reply=(body,status=200)=>Response.json(body,{status,headers});
@@ -12,7 +12,7 @@ export async function POST({request,cookies}){
  let entry;try{entry=validateRequest(input)}catch(e){return reply({error:e.message},400)}
  try{
   const reserved=new Set((await allRequests()).filter(r=>r.status==='confirmed'||r.status==='picked-up').flatMap(r=>r.items.map(i=>i.id)));
-  const unavailable=entry.items.map(i=>i.id).filter(id=>reserved.has(id));
+  const unavailable=entry.items.map(i=>i.id).filter(id=>reserved.has(id)&&!remainingStockIds.has(id));
   if(unavailable.length)return reply({error:'이미 예약된 상품이 포함되어 있습니다.',reserved:unavailable},409);
  }catch(e){console.error('Sale availability validation failed',e.name);return reply({error:'예약 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.'},503)}
  if(recent.size>10000)recent.clear();recent.set(ip,{at:Date.now(),count:previous&&Date.now()-previous.at<60000?previous.count+1:1});

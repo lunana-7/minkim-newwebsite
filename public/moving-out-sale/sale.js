@@ -13,7 +13,7 @@
     selected: 'The message is selected. Copy it, then paste it into Instagram.',
     saving: 'Saving your request…', error: 'Could not save your request. Your information is still here. Please try again.',
     confirmed: 'Request received', contact: 'Your pickup is not confirmed yet. DM @minkxyz on Instagram to confirm.',
-    reserved: 'Reservation complete', sold: 'Sold', availabilityError: 'Could not check reservation status. Please try again.',
+    reserved: 'Reservation complete', sold: 'Sold', available: 'Still available', availabilityError: 'Could not check reservation status. Please try again.',
     releasedNotice: 'A reserved item was removed from your saved list.',
     step: '3. Submit your name and selected items through KakaoTalk to confirm your reservation.'
   } : {
@@ -28,7 +28,7 @@
     selected: '위 메시지를 선택했습니다. 복사한 뒤 카카오톡에 붙여넣어주세요.',
     saving: '신청을 저장하고 있습니다…', error: '신청을 저장하지 못했습니다. 내용을 유지했으니 다시 시도해주세요.',
     confirmed: '신청 접수 완료', contact: '아직 예약이 확정되지 않았습니다. 카카오톡으로 연락해 예약을 확정해주세요.',
-    reserved: '예약 완료', sold: '판매 완료', availabilityError: '예약 상태를 확인할 수 없습니다. 잠시 후 다시 시도해주세요.',
+    reserved: '예약 완료', sold: '판매 완료', available: '재고 있음', availabilityError: '예약 상태를 확인할 수 없습니다. 잠시 후 다시 시도해주세요.',
     releasedNotice: '예약된 상품을 찜 목록에서 제외했습니다.',
     step: '3. 카카오톡으로 이름과 찜한 상품을 보내 예약을 확정해주세요.'
   };
@@ -39,7 +39,7 @@
   const items = await fetch(catalogUrl).then(r => { if (!r.ok) throw Error(); return r.json(); }).catch(() => null);
   if (!items) { $('wish-count').textContent = t.loading; return; }
   const catalog = new Map(items.map(x => [x.id, x])); let selected = new Set(), busy = false, receipt = null;
-  let reservedIds = new Set(), soldIds = new Set(), availabilityReady = false, availabilityNotice = '';
+  let reservedIds = new Set(), soldIds = new Set(), availableIds = new Set(), availabilityReady = false, availabilityNotice = '';
   try { selected = new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(id => catalog.has(id))); } catch {}
   try { const saved = JSON.parse(sessionStorage.getItem(receiptKey) || 'null'); if (saved && typeof saved.id === 'string' && typeof saved.name === 'string' && Array.isArray(saved.titles)) receipt = saved; } catch {}
   const nameInput = form.elements.namedItem('name');
@@ -59,6 +59,7 @@
         try { localStorage.setItem(key, JSON.stringify([...selected])); } catch {}
         availabilityNotice = t.releasedNotice;
       } else availabilityNotice = '';
+      availableIds = new Set((data.available || []).filter(id => catalog.has(id)));
       soldIds = new Set((data.sold || []).filter(id => nextReserved.has(id)));
       reservedIds = nextReserved; availabilityReady = true; render();
     } catch {
@@ -85,7 +86,9 @@
       if (heading) {
         let badge = heading.nextElementSibling;
         if (!badge?.classList.contains('reserved-badge')) { badge = document.createElement('span'); badge.className = 'reserved-badge'; heading.after(badge); }
-        badge.textContent = statusLabel; badge.hidden = !reserved;
+        badge.textContent = reserved ? statusLabel : t.available;
+        badge.classList.toggle('available-badge', !reserved && availableIds.has(id));
+        badge.hidden = !reserved && !availableIds.has(id);
       }
     });
     $('selected-items').replaceChildren();

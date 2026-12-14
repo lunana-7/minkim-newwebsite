@@ -14,3 +14,5 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .item-size{font-size:.82rem;color:#71555b;margin:6px 0}
 
 .product-photo img{aspect-ratio:3/4;object-fit:contain}
+
+.reserved-badge.available-badge{background:#e8f3e9;color:#245c32;border-color:#8bb796;box-shadow:none}
