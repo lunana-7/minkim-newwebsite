@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { get, list, put, del, BlobNotFoundError } from '@vercel/blob';
+import { get, head, list, put, del, BlobNotFoundError } from '@vercel/blob';
 import catalog from '../data/moving-sale/catalog.json' with { type: 'json' };
 export const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow',Vary:'Cookie'};
 export const statuses=['new','contacted','confirmed','picked-up','cancelled'];
@@ -40,6 +40,15 @@ async function loadAllRequests(){
  for(let i=0;i<blobs.length;i+=12){const batch=await Promise.all(blobs.slice(i,i+12).map(async b=>{const id=b.pathname.split('/').pop().replace('.json','');return (await readRequest(id))?.entry}));results.push(...batch.filter(Boolean))}
  return results.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
 }
-export async function updateRequest(id,status){const found=await readRequest(id);if(!found)return false;await put(path(id),JSON.stringify({...found.entry,status,updatedAt:new Date().toISOString()}),{access:'private',addRandomSuffix:false,contentType:'application/json',ifMatch:found.etag,cacheControlMaxAge:0});clearRequestCache();return true}
+export async function updateRequest(id,status){
+ let metadata;
+ try{metadata=await head(path(id))}catch(error){if(error instanceof BlobNotFoundError)return false;throw error}
+ const found=await readRequest(id);if(!found)return false;
+ // Use the storage API's ETag for writes, not the delivery response's ETag.
+ // Reading metadata first keeps intervening changes protected by ifMatch.
+ if(!metadata.etag)throw Error('Missing storage version');
+ await put(path(id),JSON.stringify({...found.entry,status,updatedAt:new Date().toISOString()}),{access:'private',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',ifMatch:metadata.etag,cacheControlMaxAge:0});
+ clearRequestCache();return true;
+}
 
 export async function deleteRequest(id){await del(path(id));clearRequestCache();}
